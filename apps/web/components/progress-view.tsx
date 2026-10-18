@@ -132,7 +132,9 @@ function Chart({
   const x = (i: number) => left + (values.length === 1 ? (W - left - 8) / 2 : (i * (W - left - 8)) / (values.length - 1));
   const y = (v: number) => top + ((hi - v) / (hi - lo)) * (height - top - bottom);
   const line = values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
-  const ticks = [lo, (lo + hi) / 2, hi].map((v) => Math.round(v * 2) / 2);
+  // Whole bands inside the range; every other one when the range is wide.
+  const step = hi - lo > 5 ? 2 : 1;
+  const ticks = Array.from({ length: Math.floor(hi) - Math.ceil(lo) + 1 }, (_, i) => Math.ceil(lo) + i).filter((v) => v % step === 0);
 
   return (
     <svg
