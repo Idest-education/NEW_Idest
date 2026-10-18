@@ -8,7 +8,7 @@ export type Access = "public" | "signed-in" | "member" | "teacher" | "admin";
 const RULES: [RegExp, Access][] = [
   [/^\/admin(\/|$)/, "admin"],
   [/^\/(batches|review)(\/|$)/, "teacher"],
-  [/^\/history(\/|$)/, "member"],
+  [/^\/(history|progress)(\/|$)/, "member"],
   [/^\/(account|help)(\/|$)/, "signed-in"],
 ];
 

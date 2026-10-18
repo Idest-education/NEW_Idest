@@ -7,6 +7,7 @@ describe("accessFor", () => {
     ["/r/123", "public"],
     ["/sign-in/factor-one", "public"],
     ["/history", "member"],
+    ["/progress", "member"],
     ["/batches", "teacher"],
     ["/batches/new", "teacher"],
     ["/review/abc", "teacher"],

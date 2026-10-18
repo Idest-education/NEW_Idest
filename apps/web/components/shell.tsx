@@ -115,6 +115,11 @@ function Sidebar({ onHide, hideLabel }: { onHide: () => void; hideLabel: string 
             </Link>
           </>
         )}
+        {profile?.role === "learner" && (
+          <Link href="/progress" className={styles.navItem} aria-current={current("/progress")}>
+            <Icon name="trending_up" /> {t.progress}
+          </Link>
+        )}
         {member && (
           <Link href="/history" className={styles.navItem} aria-current={current("/history")}>
             <Icon name="history" /> {t.history}

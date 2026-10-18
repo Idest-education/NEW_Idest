@@ -1,4 +1,5 @@
 import { messages } from "./locale";
+import type { ProgressPoint } from "./progress";
 
 // Typed client for the AIO server API. Every call goes through `request`, which
 // attaches the Clerk session token and turns error bodies into an ApiError.
@@ -400,6 +401,7 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
         Object.entries(q).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])),
       )}`),
     question: (id: string) => call<Question>("GET", `/questions/${id}`),
+    progress: () => call<ProgressPoint[]>("GET", "/grade/progress"),
     mine: (page = 1, limit = 50) => call<Page<MyGrading>>("GET", `/grade/mine?page=${page}&limit=${limit}`),
 
     batches: () => call<BatchSummary[]>("GET", "/batches"),

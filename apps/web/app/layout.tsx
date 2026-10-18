@@ -57,6 +57,7 @@ const ICON_NAMES = [
   "table",
   "timer",
   "translate",
+  "trending_up",
   "unfold_more",
   "upload_file",
 ];

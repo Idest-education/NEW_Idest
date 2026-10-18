@@ -112,6 +112,13 @@ export class GradingController {
     return this.grading.mine(user.id, query.page, query.limit);
   }
 
+  @Get('progress')
+  @Roles('teacher', 'learner', 'admin')
+  @ApiOperation({ summary: "The signed-in user's band over time" })
+  progress(@CurrentUser() user: User) {
+    return this.grading.progress(user.id);
+  }
+
   @Get(':id')
   @Public()
   @ApiOperation({ summary: 'Status and result of a public grading' })

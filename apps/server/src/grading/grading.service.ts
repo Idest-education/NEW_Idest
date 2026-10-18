@@ -42,6 +42,9 @@ export function withoutReasoning(feedback: unknown): unknown {
   return { ...f, criteria };
 }
 
+/** Most recent graded essays the progress chart shows. */
+const PROGRESS_POINTS = 200;
+
 /** The free public grader: one essay at a time, no account needed. */
 @Injectable()
 export class GradingService {
@@ -313,5 +316,33 @@ export class GradingService {
       limit: take,
       totalPages: Math.max(1, Math.ceil(total / take)),
     };
+  }
+
+  /**
+   * Band over time for the progress page: the caller's graded single essays, oldest
+   * first, with the latest AI scores. Only the last PROGRESS_POINTS count.
+   */
+  async progress(ownerId: string) {
+    const rows = await this.prisma.submission.findMany({
+      where: {
+        ownerId,
+        source: SubmissionSource.public,
+        scoringResults: { some: { scorerType: ScorerType.ai, status: 'completed' } },
+      },
+      orderBy: [{ submittedAt: 'desc' }, { id: 'asc' }],
+      take: PROGRESS_POINTS,
+      select: {
+        id: true,
+        taskType: true,
+        submittedAt: true,
+        scoringResults: {
+          where: { scorerType: ScorerType.ai, status: 'completed' },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { scores: true },
+        },
+      },
+    });
+    return rows.reverse().map(({ scoringResults, ...row }) => ({ ...row, scores: scoringResults[0].scores }));
   }
 }

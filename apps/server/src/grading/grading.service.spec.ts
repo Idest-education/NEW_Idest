@@ -16,7 +16,7 @@ const ANON: Caller = { user: null, clientHash: 'hash-1' };
 
 function setup(limit = '10') {
   const prisma = {
-    submission: { findFirst: vi.fn(), count: vi.fn().mockResolvedValue(0), update: vi.fn(), create: vi.fn() },
+    submission: { findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn().mockResolvedValue(0), update: vi.fn(), create: vi.fn() },
     intakeFile: { count: vi.fn().mockResolvedValue(0), findUnique: vi.fn() },
     auditEvent: { create: vi.fn() },
     question: { findFirst: vi.fn() },
@@ -171,6 +171,20 @@ describe('GradingService.grade', () => {
 
     await expect(t.service.grade(ANON, DTO)).resolves.toEqual({ id: 'sub-1', status: SubmissionStatus.submitted });
     expect(t.prisma.submission.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('GradingService.progress', () => {
+  it("returns the owner's graded essays oldest first with their latest AI scores", async () => {
+    const t = setup();
+    t.prisma.submission.findMany.mockResolvedValue([
+      { id: 'new', taskType: 'task_2', submittedAt: new Date('2026-10-02'), scoringResults: [{ scores: { overall: 6.5 } }] },
+      { id: 'old', taskType: 'task_2', submittedAt: new Date('2026-10-01'), scoringResults: [{ scores: { overall: 6 } }] },
+    ]);
+
+    const points = await t.service.progress('learner-1');
+    expect(points.map((p) => [p.id, (p.scores as { overall: number }).overall])).toEqual([['old', 6], ['new', 6.5]]);
+    expect(t.prisma.submission.findMany.mock.calls[0][0].where).toMatchObject({ ownerId: 'learner-1', source: 'public' });
   });
 });
 

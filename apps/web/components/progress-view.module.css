@@ -1,0 +1,98 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.big {
+  font-size: var(--fs-40);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.weakest {
+  font-size: var(--fs-18);
+  font-weight: 700;
+}
+
+.up {
+  color: var(--ok);
+}
+
+.down {
+  color: var(--danger);
+}
+
+.h2 {
+  font-size: var(--fs-18);
+  font-weight: 700;
+}
+
+.chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--text-2);
+  font-size: 12px;
+}
+
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--accent);
+}
+
+.criteria {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.criteria li {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) 3rem minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .criteria li {
+    grid-template-columns: minmax(0, 1fr) 3rem;
+  }
+
+  .criteria li svg {
+    grid-column: 1 / -1;
+  }
+}
+
+.critName {
+  font-weight: 600;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 16px;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: var(--fs-18);
+  font-weight: 700;
+}
