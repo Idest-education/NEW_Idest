@@ -113,6 +113,9 @@ function Sidebar({ onHide, hideLabel }: { onHide: () => void; hideLabel: string 
             <Link href="/batches" className={styles.navItem} aria-current={current("/batches")}>
               <Icon name="stacks" /> {t.batches}
             </Link>
+            <Link href="/graders" className={styles.navItem} aria-current={current("/graders")}>
+              <Icon name="rule" /> {t.graders}
+            </Link>
           </>
         )}
         {profile?.role === "learner" && (

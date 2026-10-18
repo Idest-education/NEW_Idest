@@ -347,6 +347,7 @@ function Workspace({
             text={submission.essayText}
             comments={sentences}
             taskType={submission.taskType}
+            grader={submission.grader}
             onChange={finalized ? undefined : setSentences}
           />
         </div>
@@ -397,7 +398,7 @@ function Workspace({
             <legend className="sr-only">{t.scoresLegend}</legend>
             <div className={styles.criteria}>
               {CRITERIA.map((c) => {
-                const { name, short } = criterionName(c, submission.taskType);
+                const { name, short } = criterionName(c, submission.taskType, submission.grader);
                 const aiValue = ai?.scores[c.key];
                 const aiNote = ai?.feedback.criteria?.[c.key];
                 const differs = aiValue !== undefined && scores[c.key] !== aiValue;
@@ -413,6 +414,7 @@ function Workspace({
                         label={name}
                         value={scores[c.key]}
                         start={aiValue ?? 5}
+                        max={submission.grader?.scaleMax ?? 9}
                         onChange={(v) => setScores((s) => ({ ...s, [c.key]: v }))}
                       />
                     </div>
@@ -532,15 +534,18 @@ function BandStepper({
   label,
   value,
   start,
+  max,
   onChange,
 }: {
   label: string;
   value: number | null;
   start: number;
+  /** 9 for IELTS, or a custom grader's top. */
+  max: number;
   onChange: (v: number) => void;
 }) {
-  const step = (d: number) => onChange(Math.min(9, Math.max(0, (value ?? start - d) + d)));
-  const tone = value === null ? "" : `tone-${bandTone(value)}`;
+  const step = (d: number) => onChange(Math.min(max, Math.max(0, (value ?? start - d) + d)));
+  const tone = value === null ? "" : `tone-${bandTone((value * 9) / max)}`;
   const t = useT().review;
   return (
     <div className={styles.stepper} role="group" aria-label={t.bandGroup(label)}>
@@ -571,7 +576,7 @@ function BandStepper({
         type="button"
         className={styles.stepBtn}
         onClick={() => step(0.5)}
-        disabled={value === 9}
+        disabled={value === max}
         aria-label={t.raise(label)}
       >
         +

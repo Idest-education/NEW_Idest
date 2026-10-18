@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CRITERIA, criterionName, type Feedback, type Scores, type TaskType } from "../lib/api";
+import { CRITERIA, criterionName, type Feedback, type GraderLabel, type Scores, type TaskType } from "../lib/api";
 import { band, bandTone, bandWord } from "../lib/format";
 import { useReducedMotion } from "../lib/motion";
 import { useT } from "../lib/i18n";
@@ -16,15 +16,19 @@ export function Assessment({
   feedback,
   by,
   taskType,
+  grader,
 }: {
   scores: Scores;
   feedback: Feedback;
   by: "ai" | "teacher";
   taskType: TaskType;
+  grader?: GraderLabel | null;
 }) {
   const comment = feedback.comment ?? feedback.summary;
   const shown = useCountUp(scores.overall);
-  const tone = bandTone(scores.overall);
+  // Colours follow the IELTS bands; a 0-10 grader's scores are mapped onto them.
+  const toneOf = (n: number) => bandTone(grader ? (n * 9) / grader.scaleMax : n);
+  const tone = toneOf(scores.overall);
   const t = useT().assessment;
 
   return (
@@ -36,7 +40,9 @@ export function Assessment({
             {tone === "great" && <span className={styles.sparkle}>✦</span>}
           </span>
           <span className="sr-only">{band(scores.overall)}</span>
-          <span className={styles.overallLabel}>{t.overallBand} · {bandWord(scores.overall)}</span>
+          <span className={styles.overallLabel}>
+            {grader ? t.overallOutOf(grader.scaleMax, grader.name) : `${t.overallBand} · ${bandWord(scores.overall)}`}
+          </span>
         </div>
         <span className={`chip ${by === "teacher" ? "chip-ok" : "chip-accent"}`}>
           {by === "teacher" ? t.byTeacher : t.byAi}
@@ -47,9 +53,9 @@ export function Assessment({
 
       <ul className={styles.criteria} aria-label={t.criteria}>
         {CRITERIA.map((c, i) => {
-          const { name, short } = criterionName(c, taskType);
+          const { name, short } = criterionName(c, taskType, grader);
           const note = feedback.criteria?.[c.key];
-          const tone = bandTone(scores[c.key]);
+          const tone = toneOf(scores[c.key]);
           return (
             <li key={c.key} className={styles.criterion} style={{ animationDelay: `${0.15 + i * 0.08}s` }}>
               <div className={styles.criterionHead}>

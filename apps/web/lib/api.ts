@@ -52,14 +52,37 @@ export interface Feedback {
   improvements?: string[];
 }
 
-/** Task 1 scores Task Achievement under the same key Task 2 uses for Task Response. */
-export const criterionName = (c: (typeof CRITERIA)[number], taskType: TaskType) =>
-  c.key === "task_response" && taskType === "task_1" ? { short: "TA", name: "Task Achievement" } : c;
+/** A teacher's custom grader as results show it: its name, scale and its own names for the four criteria. */
+export interface GraderLabel {
+  name: string;
+  version: number;
+  scaleMax: number;
+  criteria: { key: CriterionKey; name: string }[];
+}
+
+/** "Answers the question" → "AQ": a short tag like TR or CC. */
+const initials = (name: string) =>
+  name
+    .split(/[\s&/-]+/)
+    .filter((w) => w.length > 2 || /^[A-Z]/.test(w))
+    .map((w) => w[0]!.toUpperCase())
+    .join("")
+    .slice(0, 3) || name.slice(0, 2).toUpperCase();
+
+/**
+ * The name a criterion goes by: the custom grader's own name for that slot, or the IELTS one.
+ * Task 1 scores Task Achievement under the same key Task 2 uses for Task Response.
+ */
+export function criterionName(c: (typeof CRITERIA)[number], taskType: TaskType, grader?: GraderLabel | null) {
+  const custom = grader?.criteria.find((x) => x.key === c.key)?.name;
+  if (custom) return { short: initials(custom), name: custom };
+  return c.key === "task_response" && taskType === "task_1" ? { short: "TA", name: "Task Achievement" } : c;
+}
 
 /** Label for a sentence comment's category: a criterion key now, free text in older results. */
-export function categoryLabel(category: string, taskType: TaskType): { short: string; name: string } {
+export function categoryLabel(category: string, taskType: TaskType, grader?: GraderLabel | null): { short: string; name: string } {
   const c = CRITERIA.find((x) => x.key === category);
-  if (c) return criterionName(c, taskType);
+  if (c) return criterionName(c, taskType, grader);
   const name = category.replace(/_/g, " ");
   return { short: name, name };
 }
@@ -73,6 +96,8 @@ export interface GradingResult {
   essayText: string;
   wordCount: number;
   submittedAt: string;
+  /** Null when the built-in IELTS grader scored it. */
+  grader: GraderLabel | null;
   result: { by: "ai" | "teacher"; scores: Scores; feedback: Feedback } | null;
 }
 export interface Quota {
@@ -115,6 +140,43 @@ export interface Question {
   imageUrl: string | null;
   createdAt: string;
   timesSeen: number;
+}
+
+export interface GraderCriterion {
+  key: CriterionKey;
+  name: string;
+  description: string;
+}
+export interface GraderVersion {
+  id: string;
+  version: number;
+  level: string;
+  scaleMax: number;
+  brief: string;
+  clarifications: { question: string; answer: string }[];
+  systemPrompt: string;
+  criteria: GraderCriterion[];
+  createdAt: string;
+}
+export interface Grader {
+  id: string;
+  name: string;
+  createdAt: string;
+  latest: GraderVersion;
+}
+export type GraderDraftStatus = "pending" | "questions" | "ready" | "failed";
+export interface GraderDraft {
+  id: string;
+  graderId: string | null;
+  name: string;
+  level: string;
+  scaleMax: number;
+  brief: string;
+  status: GraderDraftStatus;
+  round: number;
+  questions: string[] | null;
+  result: { systemPrompt: string; criteria: GraderCriterion[] } | null;
+  error: string | null;
 }
 
 export interface MyGrading {
@@ -162,6 +224,7 @@ export interface BatchItem {
   finalScores: Scores | null;
 }
 export interface BatchDetail extends Batch {
+  grader: GraderLabel | null;
   files: BatchFile[];
   items: BatchItem[];
 }
@@ -205,6 +268,7 @@ export interface Submission {
   abuseReason: string | null;
   sourceRef: { studentLabel?: string | null } | null;
   submittedAt: string;
+  grader: GraderLabel | null;
   scoringResults: ScoringResult[];
   scoreRevisions: ScoreRevision[];
   publishedResults: PublishedResult[];
@@ -382,6 +446,7 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
       idempotencyKey: string;
       transcriptionId?: string;
       questionId?: string;
+      graderId?: string;
       taskImage?: File;
     }, captcha?: string) =>
       call<{ id: string; status: SubmissionStatus }>("POST", "/grade", {
@@ -401,12 +466,22 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
         Object.entries(q).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])),
       )}`),
     question: (id: string) => call<Question>("GET", `/questions/${id}`),
+    graders: () => call<Grader[]>("GET", "/graders"),
+    grader: (id: string) => call<Grader>("GET", `/graders/${id}`),
+    archiveGrader: (id: string) => call<unknown>("DELETE", `/graders/${id}`),
+    createGraderDraft: (input: { name: string; level: string; scaleMax: number; brief: string; graderId?: string }) =>
+      call<GraderDraft>("POST", "/graders/drafts", { json: input }),
+    graderDraft: (id: string) => call<GraderDraft>("GET", `/graders/drafts/${id}`),
+    answerGraderDraft: (id: string, answers: string[]) =>
+      call<GraderDraft>("POST", `/graders/drafts/${id}/answers`, { json: { answers } }),
+    saveGraderDraft: (id: string, input: { systemPrompt: string; criteria: GraderCriterion[] }) =>
+      call<Grader>("POST", `/graders/drafts/${id}/save`, { json: input }),
     progress: () => call<ProgressPoint[]>("GET", "/grade/progress"),
     mine: (page = 1, limit = 50) => call<Page<MyGrading>>("GET", `/grade/mine?page=${page}&limit=${limit}`),
 
     batches: () => call<BatchSummary[]>("GET", "/batches"),
     batch: (id: string) => call<BatchDetail>("GET", `/batches/${id}`),
-    createBatch: (input: { name: string; taskType: TaskType; taskPrompt: string; taskImage?: File }) =>
+    createBatch: (input: { name: string; taskType: TaskType; taskPrompt: string; taskImage?: File; graderId?: string }) =>
       call<Batch>("POST", "/batches", { form: form({ ...input }) }),
     addFiles: (id: string, files: File[]) =>
       call<Pick<BatchFile, "id" | "fileName" | "kind" | "status">[]>("POST", `/batches/${id}/files`, {

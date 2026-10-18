@@ -1,0 +1,33 @@
+.step {
+  font-size: var(--fs-18);
+  font-weight: 700;
+}
+
+.question .label {
+  font-weight: 600;
+}
+
+.criteria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.criterion {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.criterion > * {
+  min-width: 0;
+}
+
+.prompt {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}

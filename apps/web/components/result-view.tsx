@@ -103,7 +103,7 @@ export function ResultView({ id }: { id: string }) {
           <img src={data.taskImageUrl} alt={m.common.chartAlt} className={styles.chart} />
         )}
         <div className={styles.essay} data-clamped={long && !expanded ? "" : undefined}>
-          <EssayText text={data.essayText} comments={fixes} taskType={data.taskType} />
+          <EssayText text={data.essayText} comments={fixes} taskType={data.taskType} grader={data.grader} />
         </div>
         {fixes.length > 0 && (
           <p className="hint">{t.hoverHint}</p>
@@ -146,7 +146,7 @@ export function ResultView({ id }: { id: string }) {
             </p>
           )}
 
-          {data.result && <Assessment scores={data.result.scores} feedback={data.result.feedback} by={data.result.by} taskType={data.taskType} />}
+          {data.result && <Assessment scores={data.result.scores} feedback={data.result.feedback} by={data.result.by} taskType={data.taskType} grader={data.grader} />}
 
           <div className={styles.actions}>
             <button className="btn btn-secondary btn-sm" onClick={copy}>

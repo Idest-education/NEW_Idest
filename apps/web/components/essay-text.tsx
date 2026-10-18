@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { categoryLabel, CRITERIA, criterionName, type SentenceFeedback, type TaskType } from "../lib/api";
+import { categoryLabel, CRITERIA, criterionName, type GraderLabel, type SentenceFeedback, type TaskType } from "../lib/api";
 import { markPhrases } from "../lib/format";
 import { useT } from "../lib/i18n";
 import { Icon } from "./icon";
@@ -34,12 +34,15 @@ export function EssayText({
   text,
   comments,
   taskType,
+  grader,
   onChange,
   className,
 }: {
   text: string;
   comments: SentenceFeedback[];
   taskType: TaskType;
+  /** A custom grader's criterion names; null or absent for IELTS. */
+  grader?: GraderLabel | null;
   onChange?: (next: SentenceFeedback[]) => void;
   className?: string;
 }) {
@@ -159,7 +162,7 @@ export function EssayText({
           onKeyDown={(e) => e.key === "Escape" && setOpen(null)}
         >
           {open.kind === "read" && comments[open.index] && (
-            <Comment item={comments[open.index]!} taskType={taskType}>
+            <Comment item={comments[open.index]!} taskType={taskType} grader={grader}>
               {editable && (
                 <div className={styles.popActions}>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen({ ...open, kind: "edit" })}>
@@ -194,6 +197,7 @@ export function EssayText({
                   : { original: open.text, category: "grammatical_range_accuracy", explanation: "", suggestion: "" }
               }
               taskType={taskType}
+              grader={grader}
               onCancel={() => setOpen(null)}
               onRemove={open.kind === "edit" ? () => save(comments.filter((_, j) => j !== open.index)) : undefined}
               onSave={(item) =>
@@ -207,8 +211,18 @@ export function EssayText({
   );
 }
 
-function Comment({ item, taskType, children }: { item: SentenceFeedback; taskType: TaskType; children?: ReactNode }) {
-  const cat = categoryLabel(item.category, taskType);
+function Comment({
+  item,
+  taskType,
+  grader,
+  children,
+}: {
+  item: SentenceFeedback;
+  taskType: TaskType;
+  grader?: GraderLabel | null;
+  children?: ReactNode;
+}) {
+  const cat = categoryLabel(item.category, taskType, grader);
   const t = useT().essay;
   return (
     <div className={styles.comment}>
@@ -229,12 +243,14 @@ function Comment({ item, taskType, children }: { item: SentenceFeedback; taskTyp
 function CommentForm({
   initial,
   taskType,
+  grader,
   onSave,
   onCancel,
   onRemove,
 }: {
   initial: SentenceFeedback;
   taskType: TaskType;
+  grader?: GraderLabel | null;
   onSave: (item: SentenceFeedback) => void;
   onCancel: () => void;
   onRemove?: () => void;
@@ -262,7 +278,7 @@ function CommentForm({
       >
         {CRITERIA.map((c) => (
           <option key={c.key} value={c.key}>
-            {criterionName(c, taskType).name}
+            {criterionName(c, taskType, grader).name}
           </option>
         ))}
       </select>

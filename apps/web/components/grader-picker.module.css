@@ -1,0 +1,31 @@
+.picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: var(--fs-14);
+  max-width: 220px;
+}
+
+.picker:focus-within {
+  border-color: var(--accent);
+}
+
+.select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.select:focus-visible {
+  outline: none;
+}

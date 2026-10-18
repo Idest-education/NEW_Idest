@@ -112,7 +112,14 @@ export function BatchDetail({ id, uploadFailed }: { id: string; uploadFailed: bo
       </div>
 
       <section className={`card ${styles.task}`} aria-label={t.task}>
-        <span className="chip">{taskLabel(data.taskType)}</span>
+        <span className="row">
+          <span className="chip">{taskLabel(data.taskType)}</span>
+          {data.grader && (
+            <span className="chip chip-accent">
+              <Icon name="rule" /> {m.graders.option(data.grader.name, data.grader.scaleMax)}
+            </span>
+          )}
+        </span>
         <p className={styles.prompt}>{data.taskPrompt}</p>
         {data.taskImageUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- remote chart from the API host

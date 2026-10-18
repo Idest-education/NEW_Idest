@@ -20,6 +20,7 @@ const ICON_NAMES = [
   "add_photo_alternate",
   "arrow_back",
   "arrow_upward",
+  "auto_awesome",
   "block",
   "check",
   "check_circle",
@@ -51,6 +52,7 @@ const ICON_NAMES = [
   "photo_camera",
   "progress_activity",
   "refresh",
+  "rule",
   "school",
   "search",
   "stacks",
@@ -58,6 +60,7 @@ const ICON_NAMES = [
   "timer",
   "translate",
   "trending_up",
+  "tune",
   "unfold_more",
   "upload_file",
 ];

@@ -13,7 +13,8 @@ import { ChartPicker, IMAGE_TYPES, pastedImage, TaskToggle } from "./composer-pa
 import { useToast } from "./toast";
 import { Icon } from "./icon";
 import { Io } from "./io";
-import { useAccount } from "./session";
+import { GraderPicker } from "./grader-picker";
+import { isTeacher, useAccount } from "./session";
 import { captchaMessage, useTurnstile } from "./turnstile";
 import styles from "./composer.module.css";
 
@@ -58,6 +59,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
   const [chart, setChart] = useState<File | null>(null);
   const [essay, setEssay] = useState("");
   const [photos, setPhotos] = useState<Photos | null>(null);
+  const [graderId, setGraderId] = useState("");
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -124,7 +126,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
       return setError(t.checkTranscript);
 
     // Same content keeps the same key, so a resend after a network error never grades twice.
-    const sig = JSON.stringify([taskType, prompt, essay, chart?.name, chart?.size]);
+    const sig = JSON.stringify([taskType, prompt, essay, chart?.name, chart?.size, graderId]);
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: crypto.randomUUID() };
 
     setBusy(true);
@@ -137,6 +139,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
           idempotencyKey: attempt.current.key,
           transcriptionId: photos?.state === "done" ? photos.id : undefined,
           taskImage: taskType === "task_1" && chart ? chart : undefined,
+          graderId: graderId || undefined,
         },
         await gradeCheck.token(),
       );
@@ -254,6 +257,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
             {photos?.state === "reading" && t.readingPhotos}
           </span>
           <span className={styles.spacer} />
+          {isTeacher(profile) && <GraderPicker value={graderId} onChange={setGraderId} />}
           <span
             className={`${styles.count} num ${essay && (words < MIN_WORDS || words > MAX_WORDS) ? styles.countBad : ""}`}
           >

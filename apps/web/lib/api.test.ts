@@ -157,3 +157,17 @@ describe("categoryLabel", () => {
     expect(categoryLabel("word_choice", "task_2")).toEqual({ short: "word choice", name: "word choice" });
   });
 });
+
+describe("criterionName with a custom grader", () => {
+  it("uses the grader's own name for the slot, with a short tag, and IELTS names otherwise", async () => {
+    const { criterionName, CRITERIA } = await import("./api");
+    const grader = {
+      name: "Grade 6",
+      version: 1,
+      scaleMax: 10,
+      criteria: [{ key: "task_response" as const, name: "Answers the question" }],
+    };
+    expect(criterionName(CRITERIA[0], "task_1", grader)).toEqual({ short: "ATQ", name: "Answers the question" });
+    expect(criterionName(CRITERIA[1], "task_2", grader).name).toBe("Coherence & Cohesion");
+  });
+});
