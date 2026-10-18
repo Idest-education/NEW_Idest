@@ -25,6 +25,11 @@ export class GradeEssayDto {
   @MaxLength(200)
   idempotencyKey?: string;
 
+  @ApiPropertyOptional({ description: 'Question-bank entry being practised; its prompt and chart replace the ones sent' })
+  @IsOptional()
+  @IsUUID()
+  questionId?: string;
+
   @ApiPropertyOptional({ description: 'The photo transcription this text came from, if any' })
   @IsOptional()
   @IsUUID()

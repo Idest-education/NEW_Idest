@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IntakeKind, Prisma, Role, ScorerType, SubmissionSource, SubmissionStatus, type User } from '@prisma/client';
+import { attachQuestion } from '../questions/question-bank.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { RabbitMQService, scoringJobFor } from '../rabbitmq/rabbitmq.service.js';
@@ -118,10 +119,18 @@ export class GradingService {
 
     await this.assertQuota(caller);
 
+    // Practice: the bank's own prompt and chart, never the client's copy.
+    const question = dto.questionId
+      ? await this.prisma.question.findFirst({ where: { id: dto.questionId, hiddenAt: null } })
+      : null;
+    if (dto.questionId && !question) throw new BadRequestException({ error: 'invalid_question' });
+    const taskType = question?.taskType ?? dto.taskType;
+    const taskPrompt = question?.promptText ?? dto.taskPrompt.trim();
+
     const wordCount = countWords(dto.essayText);
     // No teacher reviews public essays, so a flagged essay is refused outright
     // instead of being parked for review; nothing is stored or charged.
-    const abuse = detectAbuse(dto.essayText, wordCount, dto.taskPrompt);
+    const abuse = detectAbuse(dto.essayText, wordCount, taskPrompt);
     if (abuse) {
       throw new BadRequestException({ error: 'essay_rejected', reasons: abuse.reasons, wordCount });
     }
@@ -132,7 +141,7 @@ export class GradingService {
       if (!file || file.batchId || !mine) throw new BadRequestException({ error: 'invalid_transcription' });
     }
 
-    const image = taskImage ? await this.cloudinary.uploadImage(taskImage.buffer, 'idest/public') : null;
+    const image = taskImage && !question ? await this.cloudinary.uploadImage(taskImage.buffer, 'idest/public') : null;
 
     const submission = await this.prisma.$transaction(async (tx) => {
       const sub = await tx.submission.create({
@@ -141,9 +150,9 @@ export class GradingService {
           ownerId,
           clientHash: caller.clientHash,
           sourceFileId: dto.transcriptionId ?? null,
-          taskType: dto.taskType,
-          taskPrompt: dto.taskPrompt.trim(),
-          taskImageUrl: image?.secure_url ?? null,
+          taskType,
+          taskPrompt,
+          taskImageUrl: question ? question.imageUrl : (image?.secure_url ?? null),
           essayText: dto.essayText,
           wordCount,
           idempotencyKey: dto.idempotencyKey ?? null,
@@ -161,6 +170,7 @@ export class GradingService {
       return sub;
     });
 
+    await attachQuestion(this.prisma, submission);
     return this.enqueue(submission, ownerId);
   }
 

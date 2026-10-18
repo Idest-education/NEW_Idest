@@ -16,6 +16,7 @@ import {
   type ExtractionResultMessage,
 } from '../rabbitmq/rabbitmq.service.js';
 import { detectAbuse } from '../submissions/abuse-detection.js';
+import { attachQuestion } from '../questions/question-bank.js';
 
 /** A batch never holds more essays than this, across all its files. */
 export const MAX_BATCH_ESSAYS = 200;
@@ -205,6 +206,7 @@ export class IntakeService implements OnModuleInit {
     });
 
     for (const submission of created) {
+      await attachQuestion(this.prisma, submission);
       if (submission.status !== SubmissionStatus.submitted) continue;
       // Broker down: the essay stays `submitted`, and the batch page offers retry.
       if (await this.rabbitmq.publishScoringJob(scoringJobFor(submission))) {

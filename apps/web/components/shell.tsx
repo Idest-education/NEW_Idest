@@ -102,6 +102,9 @@ function Sidebar({ onHide, hideLabel }: { onHide: () => void; hideLabel: string 
         <Link href="/" className={styles.navItem} aria-current={current("/")}>
           <Icon name="edit_square" /> {m.common.newGrading}
         </Link>
+        <Link href="/practice" className={styles.navItem} aria-current={current("/practice")}>
+          <Icon name="menu_book" /> {t.practice}
+        </Link>
         {teacher && (
           <>
             <Link href="/batches/new" className={styles.navItem} aria-current={current("/batches/new")}>

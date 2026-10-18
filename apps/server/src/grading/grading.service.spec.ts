@@ -19,6 +19,7 @@ function setup(limit = '10') {
     submission: { findFirst: vi.fn(), count: vi.fn().mockResolvedValue(0), update: vi.fn(), create: vi.fn() },
     intakeFile: { count: vi.fn().mockResolvedValue(0), findUnique: vi.fn() },
     auditEvent: { create: vi.fn() },
+    question: { findFirst: vi.fn() },
     $transaction: vi.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) => fn(prisma));
@@ -141,6 +142,28 @@ describe('GradingService.grade', () => {
     await expect(
       t.service.grade(ANON, { ...DTO, transcriptionId: '0b5c1f5e-8f9f-4a3b-9a59-1a2b3c4d5e6f' }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("practises a bank question with the bank's prompt and chart, not the client's", async () => {
+    t.prisma.question.findFirst.mockResolvedValue({
+      id: 'q-1',
+      taskType: TaskType.task_1,
+      promptText: 'The chart shows museum visitors.',
+      imageUrl: 'https://img/chart.png',
+    });
+
+    await t.service.grade(ANON, { ...DTO, questionId: 'q-1', taskPrompt: 'tampered' });
+    expect(t.prisma.submission.create.mock.calls[0][0].data).toMatchObject({
+      taskType: TaskType.task_1,
+      taskPrompt: 'The chart shows museum visitors.',
+      taskImageUrl: 'https://img/chart.png',
+    });
+  });
+
+  it('refuses a hidden or unknown bank question', async () => {
+    t.prisma.question.findFirst.mockResolvedValue(null);
+    await expect(t.service.grade(ANON, { ...DTO, questionId: 'q-x' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(t.prisma.submission.create).not.toHaveBeenCalled();
   });
 
   it('keeps the essay as submitted when the queue is down', async () => {

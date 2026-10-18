@@ -106,6 +106,16 @@ export interface Page<T> {
   limit: number;
   totalPages: number;
 }
+/** A question-bank entry: a prompt someone graded, near-duplicates merged. */
+export interface Question {
+  id: string;
+  taskType: TaskType;
+  promptText: string;
+  imageUrl: string | null;
+  createdAt: string;
+  timesSeen: number;
+}
+
 export interface MyGrading {
   id: string;
   status: SubmissionStatus;
@@ -370,6 +380,7 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
       essayText: string;
       idempotencyKey: string;
       transcriptionId?: string;
+      questionId?: string;
       taskImage?: File;
     }, captcha?: string) =>
       call<{ id: string; status: SubmissionStatus }>("POST", "/grade", {
@@ -384,6 +395,11 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
     quota: () => call<Quota>("GET", "/grade/quota"),
     chat: (id: string) => call<ChatThread>("GET", `/grade/${id}/chat`),
     ask: (id: string, question: string) => call<ChatTurn>("POST", `/grade/${id}/chat`, { json: { question } }),
+    questions: (q: { page: number; limit: number; taskType?: TaskType; q?: string }) =>
+      call<Page<Question>>("GET", `/questions?${new URLSearchParams(
+        Object.entries(q).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])),
+      )}`),
+    question: (id: string) => call<Question>("GET", `/questions/${id}`),
     mine: (page = 1, limit = 50) => call<Page<MyGrading>>("GET", `/grade/mine?page=${page}&limit=${limit}`),
 
     batches: () => call<BatchSummary[]>("GET", "/batches"),

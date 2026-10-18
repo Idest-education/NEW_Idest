@@ -18,6 +18,7 @@ import { AnalyticsModule } from './analytics/analytics.module.js';
 import { FeedbackModule } from './feedback/feedback.module.js';
 import { GradingModule } from './grading/grading.module.js';
 import { BatchesModule } from './batches/batches.module.js';
+import { QuestionsModule } from './questions/questions.module.js';
 import { ClerkAuthGuard } from './auth/clerk-auth.guard.js';
 import { RolesGuard } from './auth/roles.guard.js';
 import { AllExceptionsFilter } from './auth/auth.exception-filter.js';
@@ -47,6 +48,7 @@ import { AppService } from './app.service.js';
     FeedbackModule,
     GradingModule,
     BatchesModule,
+    QuestionsModule,
   ],
   controllers: [AppController],
   providers: [

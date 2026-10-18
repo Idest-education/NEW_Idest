@@ -218,6 +218,9 @@ model Submission {
   wordCount      Int              @map("word_count")
   status         SubmissionStatus @default(submitted)
   idempotencyKey String?          @map("idempotency_key")
+  /// The question-bank entry this prompt was merged into (set after the essay is stored).
+  questionId     String?          @map("question_id") @db.Uuid
+  question       Question?        @relation(fields: [questionId], references: [id])
   abuseReason    String?          @map("abuse_reason")
   abuseDetails   Json?            @map("abuse_details") @db.JsonB
   submittedAt    DateTime         @default(now()) @map("submitted_at") @db.Timestamptz(6)
@@ -237,7 +240,31 @@ model Submission {
   @@index([ownerId], map: "submissions_owner_id_index")
   @@index([batchId], map: "submissions_batch_id_index")
   @@index([clientHash, submittedAt], map: "submissions_client_hash_index")
+  @@index([questionId], map: "submissions_question_id_index")
   @@map("submissions")
+}
+
+/// A writing prompt from any grading, merged with its near-duplicates. The public question bank.
+model Question {
+  id         String    @id @default(uuid()) @db.Uuid
+  taskType   TaskType  @map("task_type")
+  /// The prompt as first seen.
+  promptText String    @map("prompt_text") @db.Text
+  /// normalizePrompt(promptText): compared by trigram similarity to merge near-duplicates.
+  promptNorm String    @map("prompt_norm") @db.Text
+  /// md5 of promptNorm; makes exact duplicates race-safe.
+  promptHash String    @map("prompt_hash") @db.Char(32)
+  /// Task 1 chart, from the first essay that had one.
+  imageUrl   String?   @map("image_url") @db.Text
+  /// Set by an admin to take a question out of the public bank.
+  hiddenAt   DateTime? @map("hidden_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  submissions Submission[]
+
+  @@unique([taskType, promptHash], map: "questions_task_type_prompt_hash_key")
+  @@index([promptNorm(ops: raw("gin_trgm_ops"))], type: Gin, map: "questions_prompt_norm_trgm_index")
+  @@map("questions")
 }
 
 /// A teacher's bulk upload: one task prompt, many files, many essays.
