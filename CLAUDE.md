@@ -27,6 +27,11 @@ AI score, and download the scores as Excel. An LLM produces each assessment (ove
 class/assignment LMS is hidden (code and tables kept). Design:
 `docs/superpowers/specs/2026-10-11-grading-tool-pivot-design.md`.
 
+**Since 2026-10-18:** sign-up asks learner or teacher. Learners (individuals, not center students)
+practise from a public question bank built from every graded prompt and track their band. Teachers
+can share timed exams by link (strict page, flags, auto hand-in) and write custom graders for any
+level in plain words. Design: `docs/superpowers/specs/2026-10-18-learner-exams-graders-design.md`.
+
 ## What this file is
 
 This is a **directory**, not a spec. The authoritative, living project documentation lives
@@ -53,7 +58,8 @@ docs/       See "docs/ folder" below.
 ```
 
 Queues: `ai_scoring_queue` / `ai_scoring_results_queue`, `ai_extraction_queue` /
-`ai_extraction_results_queue` and `ai_chat_queue` / `ai_chat_results_queue` (RabbitMQ).
+`ai_extraction_results_queue`, `ai_chat_queue` / `ai_chat_results_queue` and `ai_grader_queue` /
+`ai_grader_results_queue` (RabbitMQ).
 
 ## Tech stack (from the thesis)
 
@@ -179,7 +185,9 @@ for current status and assignees.
 Entities (all history append-only): `users`, `submissions` (`source` = `assignment` |
 `public` | `batch`, with its own task snapshot), `grading_batches`, `intake_files`,
 `scoring_results`, `score_revisions`, `published_results`, `ai_model_versions`,
-`audit_events`, `chat_turns` (follow-up questions on a graded public essay). Hidden LMS: `assignments`, `classes`, `class_members`, invites, `redo_requests`.
+`audit_events`, `chat_turns` (follow-up questions on a graded public essay), `questions` (public
+question bank), `graders` / `grader_versions` (append-only) / `grader_drafts`, `exams` /
+`exam_attempts`. Roles: `teacher`, `learner`, `admin` (+ legacy `student`). Hidden LMS: `assignments`, `classes`, `class_members`, invites, `redo_requests`.
 
 Submission state machine:
 `submitted → queued → scoring → scored → under_review → published`
