@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "./icon";
-import { band, bandTone, isWorking, shortDate, STATUS_LABEL, taskLabel } from "../lib/format";
+import { band, bandTone, isWorking, shortDate, taskLabel } from "../lib/format";
+import { useT } from "../lib/i18n";
 import { Io } from "./io";
 import { PAGE_SIZE, Pager } from "./pager";
 import { useApi, useLoad } from "../lib/use-api";
@@ -12,14 +13,16 @@ import styles from "./lists.module.css";
 export function HistoryView() {
   const api = useApi();
   const [page, setPage] = useState(1);
+  const m = useT();
+  const t = m.history;
   const { data, error } = useLoad(`mine:${page}`, () => api.mine(page, PAGE_SIZE), (d) => d.data.some((g) => isWorking(g.status)));
 
   return (
     <div className="page">
       <div className="page-head">
-        <h1 className="page-title">History</h1>
+        <h1 className="page-title">{t.title}</h1>
         <Link href="/" className="btn btn-primary">
-          <Icon name="edit_square" /> New grading
+          <Icon name="edit_square" /> {m.common.newGrading}
         </Link>
       </div>
       {error && !data && (
@@ -31,10 +34,10 @@ export function HistoryView() {
       {data && data.data.length === 0 && (
         <div className={styles.empty}>
           <Io mood="idle" size={96} />
-          <p className={styles.emptyTitle}>Nothing graded yet</p>
-          <p className="muted">Essays you grade while signed in land here, so you can come back to them.</p>
+          <p className={styles.emptyTitle}>{t.emptyTitle}</p>
+          <p className="muted">{t.emptyBody}</p>
           <Link href="/" className="btn btn-primary">
-            Grade an essay
+            {m.common.gradeAnEssay}
           </Link>
         </div>
       )}
@@ -48,14 +51,14 @@ export function HistoryView() {
                   {g.taskPrompt}
                 </Link>
                 <span className="hint">
-                  {taskLabel(g.taskType)} · <span className="num">{g.wordCount}</span> words · {shortDate(g.submittedAt)}
+                  {taskLabel(g.taskType)} · <span className="num">{m.common.words(g.wordCount)}</span> · {shortDate(g.submittedAt)}
                 </span>
               </div>
               <span className={`chip ${g.status === "failed" ? "chip-danger" : g.status === "published" ? "chip-ok" : ""}`}>
-                {STATUS_LABEL[g.status]}
+                {m.status[g.status]}
               </span>
               <Link href={`/review/${g.id}`} className="btn btn-ghost btn-sm">
-                Review
+                {t.review}
               </Link>
             </li>
           ))}

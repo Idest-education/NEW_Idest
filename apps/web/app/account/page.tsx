@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageTitle } from "../../lib/server-locale";
 import { AccountView } from "../../components/account-view";
 import { RoleGate } from "../../components/session";
 
-export const metadata: Metadata = { title: "Account" };
+export const generateMetadata = pageTitle("account");
 
 export default function AccountPage() {
   return (

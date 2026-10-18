@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageTitle } from "../../../lib/server-locale";
 import { BatchDetail } from "../../../components/batch-detail";
 import { RoleGate } from "../../../components/session";
 
-export const metadata: Metadata = { title: "Batch" };
+export const generateMetadata = pageTitle("batch");
 
 export default async function BatchPage({
   params,

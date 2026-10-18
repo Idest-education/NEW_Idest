@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, createApi, describeError } from "./api";
+import { setCurrentLocale } from "./locale";
 
 function setup(response: Response | Error = new Response("{}", { status: 200 }), token: string | null = "tok") {
   const fetcher = vi.fn(async () => {
@@ -115,6 +116,16 @@ describe("error mapping", () => {
   it("answers a rejected essay with the abuse warning, whatever the reasons", async () => {
     const err = await failure(setup(json({ error: "essay_rejected", reasons: ["too_short"] }, 400)).api.result("x"));
     expect(err.message).toBe("We detected abuse. Please be a nice person: your device and IP address have been flagged.");
+  });
+
+  it("speaks the visitor's language", async () => {
+    setCurrentLocale("vi");
+    try {
+      const err = await failure(setup(json({ error: "not_found" }, 404)).api.result("x"));
+      expect(err.message).toBe("Không tìm thấy. Có thể link bị sai.");
+    } finally {
+      setCurrentLocale("en");
+    }
   });
 
   it("treats a throttler 429 without a code as slow down", async () => {

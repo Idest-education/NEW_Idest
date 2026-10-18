@@ -2,6 +2,7 @@
 
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
+import { messages } from "../lib/locale";
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
@@ -74,7 +75,7 @@ export function useTurnstile(enabled: boolean, action: string) {
     mount();
     const widget = id.current;
     const ts = window.turnstile;
-    if (!widget || !ts) throw new Error("The security check is still loading. Try again in a moment.");
+    if (!widget || !ts) throw new Error(messages().captcha.loading);
     return new Promise((resolve, reject) => {
       waiting.current = (r) => {
         if (typeof r === "string") return resolve(r);
@@ -97,7 +98,6 @@ export function useTurnstile(enabled: boolean, action: string) {
 }
 
 export function captchaMessage(stage: TurnstileStage): string {
-  return stage === "failed"
-    ? "We still couldn't confirm you're human. Sign in to continue: signed-in accounts skip this check."
-    : "We couldn't confirm you're human. Try again and complete the quick check that appears.";
+  const t = messages().captcha;
+  return stage === "failed" ? t.failed : t.retry;
 }

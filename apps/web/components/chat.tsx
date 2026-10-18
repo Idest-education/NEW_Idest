@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { describeError } from "../lib/api";
 import { useApi, useLoad } from "../lib/use-api";
+import { useT } from "../lib/i18n";
 import { Icon } from "./icon";
 import { Io } from "./io";
 import { useAccount } from "./session";
@@ -15,6 +16,8 @@ const MAX_CHARS = 1000;
 export function Chat({ id }: { id: string }) {
   const api = useApi();
   const { signedIn } = useAccount();
+  const m = useT();
+  const t = m.chat;
   const { data, error, reload } = useLoad(
     `chat:${id}:${signedIn}`,
     () => api.chat(id),
@@ -49,23 +52,23 @@ export function Chat({ id }: { id: string }) {
   };
 
   return (
-    <section className={styles.chat} aria-label="Ask Io about this essay">
+    <section className={styles.chat} aria-label={t.aria}>
       <div className={styles.head}>
-        <h2 className={styles.title}>Ask Io about this essay</h2>
+        <h2 className={styles.title}>{t.title}</h2>
         <span className="hint num" role="status">
-          {data.remaining} of {data.limit} {data.limit === 1 ? "question" : "questions"} left
+          {t.left(data.remaining, data.limit)}
         </span>
       </div>
 
-      {data.turns.map((t) => (
-        <div key={t.id} className={styles.turn}>
-          <p className={styles.question}>{t.question}</p>
+      {data.turns.map((turn) => (
+        <div key={turn.id} className={styles.turn}>
+          <p className={styles.question}>{turn.question}</p>
           <div className={styles.answer}>
-            <Io mood={t.status === "failed" ? "oops" : t.status === "pending" ? "reading" : "idle"} size={32} />
-            {t.status === "answered" && <p className={styles.answerText}>{t.answer}</p>}
-            {t.status === "pending" && <p className="muted">Io is thinking…</p>}
-            {t.status === "failed" && (
-              <p className="muted">Io couldn&apos;t answer this one. It doesn&apos;t count, so ask again.</p>
+            <Io mood={turn.status === "failed" ? "oops" : turn.status === "pending" ? "reading" : "idle"} size={32} />
+            {turn.status === "answered" && <p className={styles.answerText}>{turn.answer}</p>}
+            {turn.status === "pending" && <p className="muted">{t.thinking}</p>}
+            {turn.status === "failed" && (
+              <p className="muted">{t.failed}</p>
             )}
           </div>
         </div>
@@ -74,14 +77,14 @@ export function Chat({ id }: { id: string }) {
       {!out && (
         <form className={styles.form} onSubmit={send}>
           <label className="sr-only" htmlFor="chat-question">
-            Your question
+            {t.label}
           </label>
           <textarea
             id="chat-question"
             className="textarea"
             rows={2}
             maxLength={MAX_CHARS}
-            placeholder="e.g. Why is my Lexical Resource 6? How do I fix my second paragraph?"
+            placeholder={t.placeholder}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => {
@@ -93,7 +96,7 @@ export function Chat({ id }: { id: string }) {
             disabled={waiting}
           />
           <button type="submit" className="btn btn-primary btn-sm" disabled={busy || waiting || !question.trim()}>
-            <Icon name="arrow_upward" /> {busy ? "Sending" : "Ask"}
+            <Icon name="arrow_upward" /> {busy ? m.common.sending : t.ask}
           </button>
         </form>
       )}
@@ -107,11 +110,11 @@ export function Chat({ id }: { id: string }) {
         <div className={`alert alert-mark ${styles.upsell}`}>
           <Icon name="info" />
           <span>
-            {out ? "You've used your free question. " : "Free visitors get 1 question per essay. "}
-            Sign up free to ask up to 5 questions per essay and grade more essays every day.
+            {out ? t.upsellUsed : t.upsellFree}
+            {t.upsellTail}
           </span>
           <Link className="btn btn-primary btn-sm" href="/sign-up">
-            Sign up
+            {m.common.signUp}
           </Link>
         </div>
       )}

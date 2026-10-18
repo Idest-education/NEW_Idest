@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageTitle } from "../../lib/server-locale";
 import { AdminView } from "../../components/admin-view";
 import { RoleGate } from "../../components/session";
 
-export const metadata: Metadata = { title: "Analytics" };
+export const generateMetadata = pageTitle("admin");
 
 export default function AdminPage() {
   return (

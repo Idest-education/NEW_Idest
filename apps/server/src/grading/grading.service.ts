@@ -62,6 +62,7 @@ export class GradingService {
    * Every LLM call (gradings and photo transcriptions) counts against a rolling
    * daily cap (per IP hash when anonymous, per account when signed in) and an hourly cap for everyone.
    * Returns whichever window has fewer calls left; on a tie, the daily one.
+   * Gradings that failed do not count, so a provider outage does not eat the visitor's quota.
    */
   async quota(caller: Caller): Promise<{ remaining: number; limit: number; window: 'day' | 'hour' }> {
     const ownerId = this.ownerOf(caller);
@@ -73,7 +74,12 @@ export class GradingService {
     const callsSince = async (since: Date) => {
       const [gradings, transcriptions] = await Promise.all([
         this.prisma.submission.count({
-          where: { source: SubmissionSource.public, ...who, submittedAt: { gte: since } },
+          where: {
+            source: SubmissionSource.public,
+            ...who,
+            submittedAt: { gte: since },
+            status: { not: SubmissionStatus.failed },
+          },
         }),
         this.prisma.intakeFile.count({ where: { batchId: null, ...who, createdAt: { gte: since } } }),
       ]);

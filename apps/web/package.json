@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@clerk/localizations": "^4.23.0",
     "@clerk/nextjs": "^7.9.1",
     "@repo/auth-contract": "workspace:*",
     "next": "16.3.4",

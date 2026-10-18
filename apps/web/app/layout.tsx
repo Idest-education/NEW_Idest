@@ -1,10 +1,14 @@
 import { ClerkProvider } from "@clerk/nextjs";
+import { viVN } from "@clerk/localizations";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { AccountProvider } from "../components/session";
 import { Shell } from "../components/shell";
 import { ToastProvider } from "../components/toast";
+import { I18nProvider } from "../lib/i18n";
+import { serverLocale } from "../lib/server-locale";
+import { MESSAGES } from "../lib/locale";
 import { THEME_SCRIPT } from "../lib/theme";
 import "./globals.css";
 
@@ -46,25 +50,23 @@ const ICON_NAMES = [
   "refresh",
   "stacks",
   "table",
+  "translate",
   "unfold_more",
   "upload_file",
 ];
 const ICON_FONT = `https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=${ICON_NAMES.join(",")}&display=block`;
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
-  title: { default: "AIO — Free IELTS Writing grader", template: "%s · AIO" },
-  description:
-    "Band scores and feedback for IELTS Writing Task 1 and 2 in about a minute. Free, no account needed.",
-  applicationName: "AIO",
-  openGraph: {
-    siteName: "AIO",
-    title: "AIO — Grade IELTS Writing in a minute",
-    description: "Free band scores and feedback for Task 1 and 2. Bulk grading for teachers.",
-    type: "website",
-  },
-  twitter: { card: "summary_large_image" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = MESSAGES[await serverLocale()].meta;
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+    title: { default: t.title, template: "%s · AIO" },
+    description: t.description,
+    applicationName: "AIO",
+    openGraph: { siteName: "AIO", title: t.ogTitle, description: t.ogDescription, type: "website" },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -73,9 +75,10 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await serverLocale();
   return (
-    <html lang="en" className={jakarta.variable} suppressHydrationWarning>
+    <html lang={locale} className={jakarta.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -85,9 +88,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <ClerkProvider
+          localization={locale === "vi" ? viVN : undefined}
           appearance={{
             variables: {
-              colorPrimary: "var(--accent)",
+              // Clerk sets its own --accent on buttons, so var(--accent) would point at itself.
+              colorPrimary: "var(--auth-primary)",
               colorPrimaryForeground: "var(--accent-contrast)",
               colorBackground: "var(--surface)",
               colorForeground: "var(--text)",
@@ -101,11 +106,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             },
           }}
         >
-          <AccountProvider>
-            <ToastProvider>
-              <Shell>{children}</Shell>
-            </ToastProvider>
-          </AccountProvider>
+          <I18nProvider initial={locale}>
+            <AccountProvider>
+              <ToastProvider>
+                <Shell>{children}</Shell>
+              </ToastProvider>
+            </AccountProvider>
+          </I18nProvider>
         </ClerkProvider>
       </body>
     </html>

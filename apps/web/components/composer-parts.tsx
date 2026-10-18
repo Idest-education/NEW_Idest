@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import type { TaskType } from "../lib/api";
 import { fileSize } from "../lib/format";
+import { useT } from "../lib/i18n";
 import { Icon } from "./icon";
 import styles from "./composer.module.css";
 
@@ -10,9 +11,10 @@ export const IMAGE_TYPES = "image/png,image/jpeg,image/webp,image/gif,image/heic
 
 export function TaskToggle({ value, onChange }: { value: TaskType; onChange: (t: TaskType) => void }) {
   const name = useId();
+  const t = useT().parts;
   return (
     <fieldset className={styles.toggle}>
-      <legend className="sr-only">Task type</legend>
+      <legend className="sr-only">{t.taskType}</legend>
       {(["task_1", "task_2"] as const).map((t) => (
         <label key={t} className={styles.toggleOption}>
           <input type="radio" name={name} value={t} checked={value === t} onChange={() => onChange(t)} />
@@ -39,6 +41,7 @@ export function ChartPicker({ file, onChange }: { file: File | null; onChange: (
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
   const choose = onChange;
+  const t = useT().parts;
 
   return (
     <>
@@ -57,13 +60,13 @@ export function ChartPicker({ file, onChange }: { file: File | null; onChange: (
           {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
           <img src={preview} alt="" className={styles.thumb} />
           <span className={styles.attachmentName}>{file.name}</span>
-          <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="Remove chart" onClick={() => choose(null)}>
+          <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={t.removeChart} onClick={() => choose(null)}>
             <Icon name="close" />
           </button>
         </span>
       ) : (
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => input.current?.click()}>
-          <Icon name="add_photo_alternate" /> Chart image <span className="hint">or paste</span>
+          <Icon name="add_photo_alternate" /> {t.chartImage} <span className="hint">{t.orPaste}</span>
         </button>
       )}
     </>
@@ -86,6 +89,7 @@ export function DropZone({
   const id = useId();
   const [over, setOver] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const t = useT().parts;
 
   const add = (list: FileList | null) => {
     if (!list) return;
@@ -95,9 +99,9 @@ export function DropZone({
     const ok = incoming.filter((f) => !bad.includes(f) && !big.includes(f));
     const next = [...files, ...ok].slice(0, max);
     const notes = [
-      bad.length && `${bad.map((f) => f.name).join(", ")}: not a supported type.`,
-      big.length && `${big.map((f) => f.name).join(", ")}: over 20 MB.`,
-      files.length + ok.length > max && `Only ${max} more file${max === 1 ? "" : "s"} fit in this batch.`,
+      bad.length && t.notSupported(bad.map((f) => f.name).join(", ")),
+      big.length && t.tooBig(big.map((f) => f.name).join(", ")),
+      files.length + ok.length > max && t.onlyFit(max),
     ].filter(Boolean);
     setProblem(notes.length ? notes.join(" ") : null);
     onChange(next);
@@ -123,8 +127,8 @@ export function DropZone({
         onDrop={onDrop}
       >
         <Icon name="upload_file" className={styles.dropIcon} />
-        <span className={styles.dropTitle}>Drop files here, or choose files</span>
-        <span className="hint">Photos, PDF, Word (.doc, .docx), Excel (.xls, .xlsx, .csv) · up to {max} · 20 MB each</span>
+        <span className={styles.dropTitle}>{t.dropTitle}</span>
+        <span className="hint">{t.dropHint(max)}</span>
         <input
           id={id}
           type="file"
@@ -152,7 +156,7 @@ export function DropZone({
               <button
                 type="button"
                 className="btn btn-ghost btn-icon btn-sm"
-                aria-label={`Remove ${f.name}`}
+                aria-label={t.removeFile(f.name)}
                 onClick={() => onChange(files.filter((_, j) => j !== i))}
               >
                 <Icon name="close" />

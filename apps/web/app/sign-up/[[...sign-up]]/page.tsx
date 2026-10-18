@@ -1,7 +1,7 @@
 import { SignUp } from "@clerk/nextjs";
-import type { Metadata } from "next";
+import { pageTitle } from "../../../lib/server-locale";
 
-export const metadata: Metadata = { title: "Create account" };
+export const generateMetadata = pageTitle("signUp");
 
 export default function SignUpPage() {
   return (

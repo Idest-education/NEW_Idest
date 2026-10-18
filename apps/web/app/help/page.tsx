@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageTitle } from "../../lib/server-locale";
 import { HelpView } from "../../components/help-view";
 import { RoleGate } from "../../components/session";
 
-export const metadata: Metadata = { title: "Help" };
+export const generateMetadata = pageTitle("help");
 
 export default function HelpPage() {
   return (

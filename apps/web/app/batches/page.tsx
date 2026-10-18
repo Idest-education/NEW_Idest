@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageTitle } from "../../lib/server-locale";
 import { BatchesView } from "../../components/batches-view";
 import { RoleGate } from "../../components/session";
 
-export const metadata: Metadata = { title: "Batches" };
+export const generateMetadata = pageTitle("batches");
 
 export default function BatchesPage() {
   return (

@@ -1,3 +1,5 @@
+import { messages } from "./locale";
+
 // Typed client for the AIO server API. Every call goes through `request`, which
 // attaches the Clerk session token and turns error bodies into an ApiError.
 
@@ -218,17 +220,18 @@ export interface UntaggedRevision {
   createdAt: string;
   submission: { id: string; sourceRef: { studentLabel?: string | null } | null };
 }
+/** Labels live in messages (`reasons.codes`). */
 export const REASON_CODES = [
-  { code: "ai_too_generous", label: "AI was too generous" },
-  { code: "ai_too_harsh", label: "AI was too harsh" },
-  { code: "ai_missed_off_topic", label: "AI missed that it was off-topic" },
-  { code: "ai_wrong_criterion", label: "AI scored the wrong criterion" },
-  { code: "ai_feedback_inaccurate", label: "AI feedback was wrong" },
-  { code: "ai_unavailable", label: "AI result was missing" },
-  { code: "minor_polish", label: "Small polish" },
-  { code: "other", label: "Other" },
+  "ai_too_generous",
+  "ai_too_harsh",
+  "ai_missed_off_topic",
+  "ai_wrong_criterion",
+  "ai_feedback_inaccurate",
+  "ai_unavailable",
+  "minor_polish",
+  "other",
 ] as const;
-export type ReasonCode = (typeof REASON_CODES)[number]["code"];
+export type ReasonCode = (typeof REASON_CODES)[number];
 
 export interface Profile {
   id: string;
@@ -289,59 +292,22 @@ export class ApiError extends Error {
   }
 }
 
-const COPY: Record<string, string> = {
-  daily_limit_reached:
-    "You've reached today's grading limit. Come back tomorrow, or sign in as a teacher for a higher limit.",
-  hourly_limit_reached: "You've graded a lot this hour. Take a short break, then try again.",
-  essay_rejected: "We detected abuse. Please be a nice person: your device and IP address have been flagged.",
-  unsupported_image_type: "That image type isn't supported. Use a JPG, PNG, WebP, GIF or HEIC photo.",
-  invalid_transcription: "Those photos can't be used any more. Upload them again.",
-  queue_unavailable: "Grading is busy right now. Your essay is saved, so try again in a minute.",
-  not_retryable: "This one is already being scored. Give it a moment.",
-  not_found: "We couldn't find that. The link may be wrong.",
-  captcha_failed: "We couldn't confirm you're human. Reload the page, then try again.",
-  captcha_unavailable: "Our security check is unavailable right now. Try again in a minute, or sign in.",
-  no_images: "Add at least one photo.",
-  chat_limit_reached: "You've used all your questions for this essay.",
-  chat_busy: "Io is still answering your last question.",
-  chat_unavailable: "Io can't answer right now. Try again in a minute.",
-  not_graded: "Wait for the grade, then ask.",
-  not_owner: "Only the person who graded this essay can ask about it.",
-  no_files: "Add at least one file.",
-  unsupported_file_type: "Some files aren't supported. Use images, PDF, Word (.doc, .docx) or Excel (.xls, .xlsx, .csv).",
-  too_many_files: "A batch holds up to 30 files. Remove a few, then try again.",
-};
-
-/** Why an essay was not worth grading, one line per server reason code. */
-export const ABUSE_COPY: Record<string, string> = {
-  too_short: "It's 20 words or fewer.",
-  too_long: "It's over 1,500 words.",
-  gibberish: "Parts of it don't look like real words.",
-  not_english: "It doesn't read as English.",
-  repetitive: "The same passage repeats to fill space.",
-  copied_prompt: "Most of it is the task prompt copied back.",
-  off_topic: "It doesn't mention anything from the task prompt.",
-  not_essay: "It looks like code, a list or a message, not an essay.",
-  spam: "It contains links, contact details or advertising.",
-  prompt_injection: "It contains instructions aimed at the grader.",
-  hidden_text: "It contains hidden characters or encoded text.",
-};
-
 function errorMessage(status: number, code: string | null, body: unknown): string {
-  if (code && COPY[code]) return COPY[code];
-  if (status === 429) return "That's a lot of requests at once. Wait a minute, then try again.";
-  if (status === 401) return "Your session ended. Sign in again to continue.";
-  if (status === 403) return "This account doesn't have access to that.";
-  if (status === 0) return "We can't reach AIO right now. Check your connection, then try again.";
+  const t = messages().errors;
+  if (code && t.codes[code]) return t.codes[code];
+  if (status === 429) return t.tooMany;
+  if (status === 401) return t.sessionEnded;
+  if (status === 403) return t.noAccess;
+  if (status === 0) return t.offline;
   const message = (body as { message?: unknown } | null)?.message;
   if (status === 400 && typeof message === "string") return message;
   if (status === 400 && Array.isArray(message)) return String(message[0]);
-  return "Something went wrong on our side. Try again in a moment.";
+  return t.server;
 }
 
 /** Friendly copy for anything a call can throw. */
 export function describeError(err: unknown): string {
-  return err instanceof Error ? err.message : "Something went wrong. Try again.";
+  return err instanceof Error ? err.message : messages().errors.unknown;
 }
 
 type GetToken = () => Promise<string | null>;

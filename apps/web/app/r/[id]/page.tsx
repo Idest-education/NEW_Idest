@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { serverMessages } from "../../../lib/server-locale";
 import { ResultView } from "../../../components/result-view";
 
-export const metadata: Metadata = {
-  title: "IELTS Writing result",
-  description: "Band score and feedback for an IELTS Writing essay, graded by AIO.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = (await serverMessages()).meta;
+  return { title: t.result, description: t.resultDescription };
+}
 
 export default async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { useT } from "../lib/i18n";
 import { useReducedMotion } from "../lib/motion";
 import styles from "./io.module.css";
 
@@ -48,6 +49,7 @@ export function Io({
 }) {
   const reduce = useReducedMotion();
   const [boop, setBoop] = useState(false);
+  const boopLabel = useT().io.boop;
   const [eyes, mouth] = FACE[mood];
 
   const svg = (
@@ -91,7 +93,7 @@ export function Io({
 
   if (!boopable) return svg;
   return (
-    <button type="button" className={`${styles.boopButton} ${className ?? ""}`} aria-label="Boop Io" onClick={() => setBoop(true)}>
+    <button type="button" className={`${styles.boopButton} ${className ?? ""}`} aria-label={boopLabel} onClick={() => setBoop(true)}>
       {svg}
     </button>
   );

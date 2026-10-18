@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent,
 import { useClerk } from "@clerk/nextjs";
 import { ApiError, describeError, type TaskType } from "../lib/api";
 import { countWords } from "../lib/format";
+import { useT } from "../lib/i18n";
+import type { Messages } from "../lib/messages/en";
 import { useApi, useLoad } from "../lib/use-api";
 import { ChartPicker, IMAGE_TYPES, pastedImage, TaskToggle } from "./composer-parts";
 import { useToast } from "./toast";
@@ -24,10 +26,8 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const noop = () => () => {};
 const isLate = (h: number) => h >= 22 || h < 5;
 
-function greet(hour: number, name?: string) {
-  if (isLate(hour)) return name ? `Working late, ${name}? Io too.` : "Working late? Io too.";
-  const part = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  return name ? `${part}, ${name}.` : `${part}.`;
+function greet(t: Messages["composer"], hour: number, name?: string) {
+  return t.greet(isLate(hour) ? "late" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening", name);
 }
 
 type Photos = { state: "reading" } | { state: "done"; id: string } | { state: "failed"; message: string };
@@ -37,6 +37,8 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
   const api = useApi();
   const router = useRouter();
   const { loaded, signedIn, profile, bumpRecents } = useAccount();
+  const m = useT();
+  const t = m.composer;
   const gradeCheck = useTurnstile(loaded && !signedIn, "grade");
   const photoCheck = useTurnstile(loaded && !signedIn, "transcribe");
   const { openSignIn } = useClerk();
@@ -76,7 +78,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
   const onPaste = (e: ClipboardEvent) => {
     const image = pastedImage(e);
     if (!image) return;
-    toast(taskType === "task_1" ? "Chart added." : "Chart added. Switched to Task 1.");
+    toast(taskType === "task_1" ? t.chartAdded : t.chartAddedSwitched);
     setTaskType("task_1");
     setChart(image);
   };
@@ -84,8 +86,8 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
 
   async function readPhotos(files: File[]) {
     setError(null);
-    if (files.length > MAX_PHOTOS) return setError(`Add up to ${MAX_PHOTOS} photos, in page order.`);
-    if (files.some((f) => f.size > MAX_PHOTO_BYTES)) return setError("Each photo must be under 10 MB.");
+    if (files.length > MAX_PHOTOS) return setError(t.tooManyPhotos(MAX_PHOTOS));
+    if (files.some((f) => f.size > MAX_PHOTO_BYTES)) return setError(t.photoTooBig);
     setPhotos({ state: "reading" });
     setChecked(false);
     try {
@@ -93,19 +95,19 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
       // Transcription runs on the server; check every 2 s for up to 3 minutes.
       for (let i = 0; i < 90 && alive.current; i++) {
         await new Promise((r) => setTimeout(r, 2000));
-        const t = await api.transcription(id);
-        if (t.failed)
-          throw new Error("We couldn't read those photos. Try sharper, well-lit photos, or type the essay.");
-        if (t.status === "extracted") {
+        const tr = await api.transcription(id);
+        if (tr.failed)
+          throw new Error(t.photosUnreadable);
+        if (tr.status === "extracted") {
           if (!alive.current) return;
-          setEssay(t.text ?? "");
-          if (t.taskPrompt) setPrompt((p) => p || t.taskPrompt!);
+          setEssay(tr.text ?? "");
+          if (tr.taskPrompt) setPrompt((p) => p || tr.taskPrompt!);
           setPhotos({ state: "done", id });
           quota.reload();
           return;
         }
       }
-      throw new Error("Reading the photos is taking too long. Try again in a minute.");
+      throw new Error(t.photosSlow);
     } catch (err) {
       if (alive.current) setPhotos({ state: "failed", message: explain(err, photoCheck) });
     }
@@ -114,12 +116,12 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!prompt.trim()) return setError("Add the question, so the essay is graded against it.");
-    if (words < MIN_WORDS) return setError("This is not an essay.");
+    if (!prompt.trim()) return setError(t.needQuestion);
+    if (words < MIN_WORDS) return setError(t.notEssay);
     if (words > MAX_WORDS)
-      return setError(`The essay is over ${MAX_WORDS.toLocaleString("en")} words. Trim it, then try again.`);
+      return setError(t.tooLong(MAX_WORDS));
     if (photos?.state === "done" && !checked)
-      return setError("Check the transcript against your photos, then tick the box.");
+      return setError(t.checkTranscript);
 
     // Same content keeps the same key, so a resend after a network error never grades twice.
     const sig = JSON.stringify([taskType, prompt, essay, chart?.name, chart?.size]);
@@ -164,7 +166,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
             boopable
             className={styles.io}
           />
-          <h1 className={styles.greeting}>{greet(hour, name)} What are we grading?</h1>
+          <h1 className={styles.greeting}>{greet(t, hour, name)} {t.whatGrading}</h1>
         </>
       )}
 
@@ -175,15 +177,15 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
         </div>
 
         <label className="sr-only" htmlFor="question">
-          Question (required)
+          {t.questionLabel}
         </label>
         <textarea
           id="question"
           className={`${styles.bare} ${styles.question}`}
           placeholder={
             taskType === "task_1"
-              ? "The question, e.g. The chart below shows… Summarise the information…"
-              : "The question, e.g. Some people think… To what extent do you agree?"
+              ? t.questionTask1
+              : t.questionTask2
           }
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
@@ -193,12 +195,12 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
         />
 
         <label className="sr-only" htmlFor="essay">
-          Essay
+          {t.essayLabel}
         </label>
         <textarea
           id="essay"
           className={`${styles.bare} ${styles.essay}`}
-          placeholder={photos?.state === "reading" ? "Reading your photos…" : "Paste or type the essay here…"}
+          placeholder={photos?.state === "reading" ? t.readingPlaceholder : t.essayPlaceholder}
           value={essay}
           onChange={(e) => setEssay(e.target.value)}
           disabled={photos?.state === "reading"}
@@ -210,7 +212,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
             <p className="alert alert-mark">
               <Icon name="info" />
               <span>
-                We typed this from your photos. Check it against the paper and fix any mistakes before grading.
+                {t.transcriptNote}
               </span>
             </p>
             <label className={styles.check}>
@@ -222,7 +224,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
                   setError(null);
                 }}
               />
-              I&apos;ve checked the transcript
+              {t.transcriptChecked}
             </label>
           </div>
         )}
@@ -246,16 +248,16 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
             onClick={() => photoInput.current?.click()}
             disabled={photos?.state === "reading" || busy}
           >
-            <Icon name="photo_camera" /> Photos
+            <Icon name="photo_camera" /> {t.photos}
           </button>
           <span className="hint" role="status" aria-live="polite">
-            {photos?.state === "reading" && "Reading your photos. This takes up to a minute."}
+            {photos?.state === "reading" && t.readingPhotos}
           </span>
           <span className={styles.spacer} />
           <span
             className={`${styles.count} num ${essay && (words < MIN_WORDS || words > MAX_WORDS) ? styles.countBad : ""}`}
           >
-            {words.toLocaleString("en")} / {MAX_WORDS.toLocaleString("en")} words
+            {t.wordCount(words, MAX_WORDS)}
           </span>
           <button
             type="submit"
@@ -263,7 +265,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
             disabled={busy || photos?.state === "reading"}
           >
             {busy ? <Icon name="progress_activity" className={styles.spin} /> : <Icon name="arrow_upward" />}
-            {busy ? "Sending" : "Grade"}
+            {busy ? m.common.sending : t.grade}
           </button>
         </div>
 
@@ -275,29 +277,19 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
         {!signedIn && (gradeCheck.stage === "failed" || photoCheck.stage === "failed") && (
           // A modal, so the essay typed so far stays on the page.
           <button type="button" className="btn btn-primary btn-sm" style={{ margin: 4 }} onClick={() => openSignIn()}>
-            Sign in to continue
+            {t.signInToContinue}
           </button>
         )}
         {quota.data && (
           <p className={`hint ${styles.quota}`} role="status">
-            {quota.data.remaining === 0 ? (
-              <>
-                You&apos;ve used all <span className="num">{quota.data.limit}</span> gradings{" "}
-                {quota.data.window === "day" ? "for today" : "for this hour"}.
-              </>
-            ) : (
-              <>
-                <span className="num">
-                  {quota.data.remaining} of {quota.data.limit}
-                </span>{" "}
-                {quota.data.remaining === 1 ? "grading" : "gradings"} left{" "}
-                {quota.data.window === "day" ? "today" : "this hour"}.
-              </>
-            )}
+            {quota.data.remaining === 0
+              ? t.quotaUsed(quota.data.limit, quota.data.window)
+              : t.quotaLeft(quota.data.remaining, quota.data.limit, quota.data.window)}
             {!signedIn && (
               <>
                 {" "}
-                <Link href="/sign-up">Sign up free</Link> to grade more and ask Io more questions.
+                <Link href="/sign-up">{t.signUpFree}</Link>
+                {t.signUpTail}
               </>
             )}
           </p>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { BatchSummary, SubmissionStatus } from "../lib/api";
 import { shortDate, taskLabel } from "../lib/format";
 import { useApi, useLoad } from "../lib/use-api";
+import { useT } from "../lib/i18n";
 import { Icon } from "./icon";
 import Image from "next/image";
 import emptyBatches from "../public/illustrations/empty-batches.webp";
@@ -23,6 +24,7 @@ export function progressOf(counts: Partial<Record<SubmissionStatus, number>>) {
 export function BatchesView() {
   const api = useApi();
   const [page, setPage] = useState(1);
+  const t = useT().batches;
   const { data, error } = useLoad("batches", api.batches, (list) => list.some((b) => progressOf(b.counts).working > 0), 5000);
   // shortcut: the API returns every batch, so pages are cut here; move to server paging past a few hundred.
   const view = data && pageOf(data, page);
@@ -30,9 +32,9 @@ export function BatchesView() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1 className="page-title">Batches</h1>
+        <h1 className="page-title">{t.title}</h1>
         <Link href="/batches/new" className="btn btn-primary">
-          <Icon name="add" /> New batch
+          <Icon name="add" /> {t.newBatch}
         </Link>
       </div>
       {error && !data && (
@@ -44,10 +46,10 @@ export function BatchesView() {
       {data?.length === 0 && (
         <div className={styles.empty}>
           <Image src={emptyBatches} alt="" sizes="300px" style={{ width: 300, height: "auto", maxWidth: "100%" }} />
-          <p className={styles.emptyTitle}>Io can grade a whole class at once</p>
-          <p className="muted">Upload photos, PDF, Word or Excel files. Io finds each essay, grades it, and hands you an Excel sheet back.</p>
+          <p className={styles.emptyTitle}>{t.emptyTitle}</p>
+          <p className="muted">{t.emptyBody}</p>
           <Link href="/batches/new" className="btn btn-primary">
-            Start a batch
+            {t.start}
           </Link>
         </div>
       )}
@@ -68,6 +70,7 @@ export function BatchesView() {
 function BatchCard({ batch }: { batch: BatchSummary }) {
   const p = progressOf(batch.counts);
   const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
+  const t = useT().batches;
   return (
     <li className={styles.card}>
       <Link href={`/batches/${batch.id}`} className={styles.title}>
@@ -80,10 +83,8 @@ function BatchCard({ batch }: { batch: BatchSummary }) {
         <span style={{ width: `${pct}%` }} />
       </div>
       <span className="hint num">
-        {p.total === 0
-          ? `${batch.fileCount} file${batch.fileCount === 1 ? "" : "s"} · reading`
-          : `${p.done} of ${p.total} graded · ${p.finalized} finalized`}
-        {p.failed > 0 && ` · ${p.failed} failed`}
+        {p.total === 0 ? t.reading(batch.fileCount) : t.progress(p.done, p.total, p.finalized)}
+        {p.failed > 0 && t.failed(p.failed)}
       </span>
     </li>
   );

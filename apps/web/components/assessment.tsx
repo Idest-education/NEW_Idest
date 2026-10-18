@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CRITERIA, criterionName, type Feedback, type Scores, type TaskType } from "../lib/api";
 import { band, bandTone, bandWord } from "../lib/format";
 import { useReducedMotion } from "../lib/motion";
+import { useT } from "../lib/i18n";
 import styles from "./assessment.module.css";
 
 /**
@@ -24,6 +25,7 @@ export function Assessment({
   const comment = feedback.comment ?? feedback.summary;
   const shown = useCountUp(scores.overall);
   const tone = bandTone(scores.overall);
+  const t = useT().assessment;
 
   return (
     <div className={styles.wrap}>
@@ -34,16 +36,16 @@ export function Assessment({
             {tone === "great" && <span className={styles.sparkle}>✦</span>}
           </span>
           <span className="sr-only">{band(scores.overall)}</span>
-          <span className={styles.overallLabel}>Overall band · {bandWord(scores.overall)}</span>
+          <span className={styles.overallLabel}>{t.overallBand} · {bandWord(scores.overall)}</span>
         </div>
         <span className={`chip ${by === "teacher" ? "chip-ok" : "chip-accent"}`}>
-          {by === "teacher" ? "Finalized by a teacher" : "AI assessment"}
+          {by === "teacher" ? t.byTeacher : t.byAi}
         </span>
       </div>
 
       {comment && <p className={styles.summary}>{comment}</p>}
 
-      <ul className={styles.criteria} aria-label="Criteria">
+      <ul className={styles.criteria} aria-label={t.criteria}>
         {CRITERIA.map((c, i) => {
           const { name, short } = criterionName(c, taskType);
           const note = feedback.criteria?.[c.key];
@@ -62,7 +64,7 @@ export function Assessment({
               {note?.comment && <p className={styles.criterionComment}>{note.comment}</p>}
               {(note?.reasoning || !!note?.evidence?.length) && (
                 <details className={styles.why}>
-                  <summary>Why this band</summary>
+                  <summary>{t.whyBand}</summary>
                   {note.evidence?.map((q, j) => (
                     <blockquote key={j} className={styles.quote}>
                       {q}
@@ -80,7 +82,7 @@ export function Assessment({
         <div className={styles.lists}>
           {!!feedback.strengths?.length && (
             <section>
-              <h3 className={styles.h3}>What works</h3>
+              <h3 className={styles.h3}>{t.whatWorks}</h3>
               <ul className={styles.bullets}>
                 {feedback.strengths.map((s, i) => (
                   <li key={i}>{s}</li>
@@ -90,7 +92,7 @@ export function Assessment({
           )}
           {!!feedback.improvements?.length && (
             <section>
-              <h3 className={styles.h3}>To reach the next band</h3>
+              <h3 className={styles.h3}>{t.nextBand}</h3>
               <ul className={styles.bullets}>
                 {feedback.improvements.map((s, i) => (
                   <li key={i}>{s}</li>

@@ -6,6 +6,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { band, bandTone, groupByDate, type Tone } from "../lib/format";
 import { setTheme, useTheme } from "../lib/theme";
+import { useLocale, useT } from "../lib/i18n";
+import { LOCALE_NAMES, type Locale } from "../lib/locale";
+import type { Messages } from "../lib/messages/en";
 import { useApi, useLoad } from "../lib/use-api";
 import { Icon } from "./icon";
 import Image from "next/image";
@@ -22,6 +25,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
+  const m = useT();
+  const t = m.shell;
 
   useEffect(() => {
     drawer.current?.close();
@@ -38,30 +43,30 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className={styles.shell} data-collapsed={collapsed || undefined}>
       <a className={styles.skip} href="#main">
-        Skip to content
+        {t.skip}
       </a>
-      <aside className={styles.sidebar} aria-label="Sidebar">
-        <Sidebar onHide={() => setCollapsed(true)} hideLabel="Collapse sidebar" />
+      <aside className={styles.sidebar} aria-label={t.sidebar}>
+        <Sidebar onHide={() => setCollapsed(true)} hideLabel={t.collapse} />
       </aside>
       <dialog
         ref={drawer}
         className={styles.drawer}
-        aria-label="Menu"
+        aria-label={t.menu}
         onClick={(e) => e.target === drawer.current && drawer.current?.close()}
         onClose={() => setDrawerOpen(false)}
       >
         {/* Rendered only while open, so the sidebar's data is not fetched twice. */}
-        {drawerOpen && <Sidebar onHide={() => drawer.current?.close()} hideLabel="Close menu" />}
+        {drawerOpen && <Sidebar onHide={() => drawer.current?.close()} hideLabel={t.closeMenu} />}
       </dialog>
       <div className={styles.main}>
         <header className={styles.topbar}>
-          <button className="btn btn-ghost btn-icon" aria-label="Open menu" onClick={openNav}>
+          <button className="btn btn-ghost btn-icon" aria-label={t.openMenu} onClick={openNav}>
             <Icon name="menu" />
           </button>
-          <Link href="/" className={styles.topLogo} aria-label="AIO home">
+          <Link href="/" className={styles.topLogo} aria-label={t.home}>
             <Logo />
           </Link>
-          <Link href="/" className="btn btn-ghost btn-icon" aria-label="New grading">
+          <Link href="/" className="btn btn-ghost btn-icon" aria-label={m.common.newGrading}>
             <Icon name="edit_square" />
           </Link>
         </header>
@@ -78,11 +83,13 @@ function Sidebar({ onHide, hideLabel }: { onHide: () => void; hideLabel: string 
   const { signedIn, profile } = useAccount();
   const teacher = isTeacher(profile);
   const current = (href: string) => (pathname === href ? "page" : undefined);
+  const m = useT();
+  const t = m.shell;
 
   return (
     <div className={styles.side}>
       <div className={styles.sideHead}>
-        <Link href="/" aria-label="AIO home">
+        <Link href="/" aria-label={t.home}>
           <Logo />
         </Link>
         <button className="btn btn-ghost btn-icon" aria-label={hideLabel} onClick={onHide}>
@@ -90,20 +97,20 @@ function Sidebar({ onHide, hideLabel }: { onHide: () => void; hideLabel: string 
         </button>
       </div>
 
-      <nav className={styles.nav} aria-label="Main">
+      <nav className={styles.nav} aria-label={t.mainNav}>
         <Link href="/" className={styles.navItem} aria-current={current("/")}>
-          <Icon name="edit_square" /> New grading
+          <Icon name="edit_square" /> {m.common.newGrading}
         </Link>
         {teacher && (
           <>
             <Link href="/batches/new" className={styles.navItem} aria-current={current("/batches/new")}>
-              <Icon name="upload_file" /> New batch
+              <Icon name="upload_file" /> {t.newBatch}
             </Link>
             <Link href="/batches" className={styles.navItem} aria-current={current("/batches")}>
-              <Icon name="stacks" /> Batches
+              <Icon name="stacks" /> {t.batches}
             </Link>
             <Link href="/history" className={styles.navItem} aria-current={current("/history")}>
-              <Icon name="history" /> History
+              <Icon name="history" /> {t.history}
             </Link>
           </>
         )}
@@ -130,6 +137,7 @@ function Recents() {
   const api = useApi();
   const pathname = usePathname();
   const { recentsVersion } = useAccount();
+  const m = useT();
   const { data, error } = useLoad(`recents:${recentsVersion}`, async (): Promise<Recent[]> => {
     const [mine, batches] = await Promise.all([api.mine(1, 20), api.batches()]);
     return [
@@ -153,15 +161,15 @@ function Recents() {
     ].sort((a, b) => b.date.localeCompare(a.date));
   });
 
-  if (error && !data) return <p className={styles.recentsNote}>Couldn't load recent work.</p>;
+  if (error && !data) return <p className={styles.recentsNote}>{m.shell.recentsError}</p>;
   if (!data) return <div className="skeleton" style={{ height: 96, margin: "0 8px" }} />;
-  if (data.length === 0) return <p className={styles.recentsNote}>Your gradings and batches will show up here.</p>;
+  if (data.length === 0) return <p className={styles.recentsNote}>{m.shell.recentsEmpty}</p>;
 
   return (
     <>
       {groupByDate(data, (r) => r.date).map((group) => (
-        <section key={group.label} className={styles.group} aria-label={group.label}>
-          <h2 className={styles.groupLabel}>{group.label}</h2>
+        <section key={group.label} className={styles.group} aria-label={m.dateGroup[group.label]}>
+          <h2 className={styles.groupLabel}>{m.dateGroup[group.label]}</h2>
           <ul>
             {group.items.map((r) => (
               <li key={r.key}>
@@ -180,37 +188,50 @@ function Recents() {
 }
 
 function SignInCard() {
+  const t = useT();
   return (
     <div className={styles.signIn}>
       <Image src={welcomeIo} alt="" sizes="220px" style={{ width: "100%", height: "auto", maxWidth: "100%" }} />
-      <p className={styles.signInTitle}>Sign in for bulk grading</p>
-      <p className="hint">Grade a whole class from photos, PDF, Word or Excel, then download the scores. Still free.</p>
+      <p className={styles.signInTitle}>{t.shell.signInTitle}</p>
+      <p className="hint">{t.shell.signInBody}</p>
       <Link href="/sign-in" className="btn btn-primary btn-sm">
-        Sign in
+        {t.common.signIn}
       </Link>
     </div>
   );
 }
 
-function themeItems(theme: string) {
+function themeItems(theme: string, t: Messages["shell"]) {
   return [
-    { label: "Light", icon: <Icon name="light_mode" />, onSelect: () => setTheme("light"), checked: theme === "light" },
-    { label: "Dark", icon: <Icon name="dark_mode" />, onSelect: () => setTheme("dark"), checked: theme === "dark" },
-    { label: "System", icon: <Icon name="contrast" />, onSelect: () => setTheme("system"), checked: theme === "system" },
+    { label: t.light, icon: <Icon name="light_mode" />, onSelect: () => setTheme("light"), checked: theme === "light" },
+    { label: t.dark, icon: <Icon name="dark_mode" />, onSelect: () => setTheme("dark"), checked: theme === "dark" },
+    { label: t.system, icon: <Icon name="contrast" />, onSelect: () => setTheme("system"), checked: theme === "system" },
   ];
+}
+
+function languageItems(locale: Locale, setLocale: (l: Locale) => void) {
+  return (Object.keys(LOCALE_NAMES) as Locale[]).map((l) => ({
+    label: LOCALE_NAMES[l],
+    icon: <Icon name="translate" />,
+    onSelect: () => setLocale(l),
+    checked: locale === l,
+  }));
 }
 
 function ThemeMenu() {
   const theme = useTheme();
+  const { locale, setLocale } = useLocale();
+  const m = useT();
+  const t = m.shell;
   return (
     <Menu
-      label="Theme"
+      label={t.preferences}
       trigger={
         <>
-          <Icon name="contrast" /> <span className={styles.footLabel}>Theme</span>
+          <Icon name="contrast" /> <span className={styles.footLabel}>{t.preferences}</span>
         </>
       }
-      items={themeItems(theme)}
+      items={[...themeItems(theme, t), "separator", ...languageItems(locale, setLocale)]}
     />
   );
 }
@@ -220,11 +241,14 @@ function AccountMenu() {
   const { signOut } = useClerk();
   const router = useRouter();
   const theme = useTheme();
-  const name = profile?.displayName || profile?.email || "Account";
+  const { locale, setLocale } = useLocale();
+  const m = useT();
+  const t = m.shell;
+  const name = profile?.displayName || profile?.email || t.account;
 
   return (
     <Menu
-      label="Account menu"
+      label={t.accountMenu}
       trigger={
         <>
           <span className={styles.avatar} aria-hidden="true">
@@ -232,21 +256,23 @@ function AccountMenu() {
           </span>
           <span className={styles.footText}>
             <span className={styles.footLabel}>{name}</span>
-            {profile && <span className="hint">{profile.role[0]!.toUpperCase() + profile.role.slice(1)}</span>}
+            {profile && <span className="hint">{m.role[profile.role]}</span>}
           </span>
           <Icon name="unfold_more" className="muted" />
         </>
       }
       items={[
-        { label: "Account", icon: <Icon name="person" />, onSelect: () => router.push("/account") },
-        { label: "Help", icon: <Icon name="help" />, onSelect: () => router.push("/help") },
+        { label: t.account, icon: <Icon name="person" />, onSelect: () => router.push("/account") },
+        { label: t.help, icon: <Icon name="help" />, onSelect: () => router.push("/help") },
         ...(profile?.role === "admin"
-          ? [{ label: "Analytics", icon: <Icon name="monitoring" />, onSelect: () => router.push("/admin") }]
+          ? [{ label: t.analytics, icon: <Icon name="monitoring" />, onSelect: () => router.push("/admin") }]
           : []),
         "separator",
-        ...themeItems(theme),
+        ...themeItems(theme, t),
         "separator",
-        { label: "Sign out", icon: <Icon name="logout" />, onSelect: () => void signOut({ redirectUrl: "/" }) },
+        ...languageItems(locale, setLocale),
+        "separator",
+        { label: t.signOut, icon: <Icon name="logout" />, onSelect: () => void signOut({ redirectUrl: "/" }) },
       ]}
     />
   );

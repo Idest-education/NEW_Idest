@@ -5,16 +5,18 @@ import { useState, type FormEvent } from "react";
 import { describeError, type Profile } from "../lib/api";
 import { shortDate } from "../lib/format";
 import { useApi } from "../lib/use-api";
+import { useT } from "../lib/i18n";
 import { Icon } from "./icon";
 import { useAccount } from "./session";
 import { useToast } from "./toast";
 
 export function AccountView() {
   const { profile, reloadProfile } = useAccount();
+  const t = useT().account;
   if (!profile) return null;
   return (
     <div className="page page-narrow">
-      <h1 className="page-title">Account</h1>
+      <h1 className="page-title">{t.title}</h1>
       <NameForm key={profile.displayName} profile={profile} onSaved={reloadProfile} />
       {profile.role === "teacher" && <DeleteAccount email={profile.email} />}
     </div>
@@ -25,6 +27,8 @@ function NameForm({ profile, onSaved }: { profile: Profile; onSaved: () => void 
   const api = useApi();
   const [name, setName] = useState(profile.displayName);
   const toast = useToast();
+  const m = useT();
+  const t = m.account;
   const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
 
   const save = async (e: FormEvent) => {
@@ -33,7 +37,7 @@ function NameForm({ profile, onSaved }: { profile: Profile; onSaved: () => void 
     try {
       await api.updateMe(name.trim());
       setState({});
-      toast("Name saved.");
+      toast(t.nameSaved);
       onSaved();
     } catch (err) {
       setState({ error: describeError(err) });
@@ -42,10 +46,10 @@ function NameForm({ profile, onSaved }: { profile: Profile; onSaved: () => void 
 
   return (
     <form className="card stack" onSubmit={save}>
-      <h2 style={{ fontSize: "var(--fs-18)" }}>Profile</h2>
+      <h2 style={{ fontSize: "var(--fs-18)" }}>{t.profile}</h2>
       <div className="field">
         <label className="label" htmlFor="display-name">
-          Name
+          {t.name}
         </label>
         <input
           id="display-name"
@@ -58,11 +62,11 @@ function NameForm({ profile, onSaved }: { profile: Profile; onSaved: () => void 
         />
       </div>
       <p className="hint">
-        {profile.email} · {profile.role[0]!.toUpperCase() + profile.role.slice(1)} · joined {shortDate(profile.createdAt)}
+        {profile.email} · {m.role[profile.role]} · {t.joined(shortDate(profile.createdAt))}
       </p>
       <div className="row">
         <button className="btn btn-primary" disabled={state.busy || !name.trim() || name.trim() === profile.displayName}>
-          {state.busy ? "Saving" : "Save"}
+          {state.busy ? m.common.saving : m.common.save}
         </button>
       </div>
       {state.error && (
@@ -80,6 +84,7 @@ function DeleteAccount({ email }: { email: string }) {
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useT().account;
 
   const remove = async (e: FormEvent) => {
     e.preventDefault();
@@ -96,14 +101,11 @@ function DeleteAccount({ email }: { email: string }) {
 
   return (
     <form className="card stack" onSubmit={remove} style={{ borderColor: "var(--danger)" }}>
-      <h2 style={{ fontSize: "var(--fs-18)" }}>Delete account</h2>
-      <p className="muted">
-        This closes your account and signs you out. Essays and scores stay stored, but you won&apos;t be able to
-        sign in or open them again.
-      </p>
+      <h2 style={{ fontSize: "var(--fs-18)" }}>{t.deleteTitle}</h2>
+      <p className="muted">{t.deleteBody}</p>
       <div className="field">
         <label className="label" htmlFor="confirm-email">
-          Type your email to confirm
+          {t.confirm}
         </label>
         <input
           id="confirm-email"
@@ -119,7 +121,7 @@ function DeleteAccount({ email }: { email: string }) {
         style={{ justifySelf: "start" }}
         disabled={busy || confirm.trim().toLowerCase() !== email.toLowerCase()}
       >
-        {busy ? "Deleting" : "Delete my account"}
+        {busy ? t.deleting : t.deleteMine}
       </button>
       {error && (
         <p className="alert alert-danger" role="alert">

@@ -1,4 +1,5 @@
-import type { CriterionKey, Scores, SubmissionStatus, TaskType } from "./api";
+import type { CriterionKey, Scores, TaskType } from "./api";
+import { dateLocale } from "./locale";
 
 export const band = (n: number | null | undefined) => (typeof n === "number" ? n.toFixed(1) : "—");
 
@@ -18,18 +19,7 @@ export function overallFrom(scores: Record<CriterionKey, number>): number {
 
 export const withOverall = (s: Record<CriterionKey, number>): Scores => ({ ...s, overall: overallFrom(s) });
 
-export const STATUS_LABEL: Record<SubmissionStatus, string> = {
-  submitted: "Not sent yet",
-  queued: "Queued",
-  scoring: "Scoring",
-  scored: "AI draft",
-  under_review: "Draft saved",
-  published: "Finalized",
-  failed: "Failed",
-  abuse: "Flagged",
-};
-
-export const isWorking = (s: SubmissionStatus) => s === "queued" || s === "scoring";
+export const isWorking = (s: string) => s === "queued" || s === "scoring";
 
 export function fileSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -37,10 +27,10 @@ export function fileSize(bytes: number) {
 }
 
 export const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" });
 
 export const dateTime = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleString(dateLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export type DateGroup = "Today" | "Yesterday" | "Previous 7 days" | "Earlier";
 

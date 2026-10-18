@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { categoryLabel, CRITERIA, criterionName, type SentenceFeedback, type TaskType } from "../lib/api";
 import { markPhrases } from "../lib/format";
+import { useT } from "../lib/i18n";
 import { Icon } from "./icon";
 import styles from "./essay-text.module.css";
 
@@ -48,6 +49,7 @@ export function EssayText({
   const anchor = useRef<() => DOMRect>(() => new DOMRect());
   const [open, setOpen] = useState<Open | null>(null);
   const editable = Boolean(onChange);
+  const m = useT();
 
   // Fixed position, so the pop-up is never clipped by a scrolling pane; it follows its anchor on scroll.
   const place = (rect: () => DOMRect) => {
@@ -149,7 +151,7 @@ export function EssayText({
           ref={pop}
           id="essay-pop"
           role={open.kind === "read" ? "tooltip" : "dialog"}
-          aria-label={open.kind === "read" ? undefined : "Sentence comment"}
+          aria-label={open.kind === "read" ? undefined : m.essay.sentenceComment}
           className={styles.pop}
           style={{ top: open.top, bottom: open.bottom, left: open.left, width: `min(${POP_WIDTH}px, calc(100vw - 16px))` }}
           onMouseEnter={() => clearTimeout(closeTimer.current)}
@@ -161,14 +163,14 @@ export function EssayText({
               {editable && (
                 <div className={styles.popActions}>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen({ ...open, kind: "edit" })}>
-                    <Icon name="edit_square" /> Edit
+                    <Icon name="edit_square" /> {m.essay.edit}
                   </button>
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
                     onClick={() => save(comments.filter((_, j) => j !== open.index))}
                   >
-                    <Icon name="close" /> Remove
+                    <Icon name="close" /> {m.common.remove}
                   </button>
                 </div>
               )}
@@ -180,7 +182,7 @@ export function EssayText({
               className="btn btn-primary btn-sm"
               onClick={() => setOpen({ ...open, kind: "new" })}
             >
-              <Icon name="add" /> Add comment
+              <Icon name="add" /> {m.essay.addComment}
             </button>
           )}
           {(open.kind === "edit" || open.kind === "new") && (
@@ -207,6 +209,7 @@ export function EssayText({
 
 function Comment({ item, taskType, children }: { item: SentenceFeedback; taskType: TaskType; children?: ReactNode }) {
   const cat = categoryLabel(item.category, taskType);
+  const t = useT().essay;
   return (
     <div className={styles.comment}>
       <span className="chip" title={cat.name}>
@@ -215,7 +218,7 @@ function Comment({ item, taskType, children }: { item: SentenceFeedback; taskTyp
       {item.explanation && <p className={styles.why}>{item.explanation}</p>}
       {item.suggestion && (
         <p className={styles.fix}>
-          <span className={styles.tryLabel}>Try →</span> {item.suggestion}
+          <span className={styles.tryLabel}>{t.tryLabel}</span> {item.suggestion}
         </p>
       )}
       {children}
@@ -238,6 +241,7 @@ function CommentForm({
 }) {
   const [item, setItem] = useState(initial);
   const valid = item.explanation.trim() || item.suggestion.trim();
+  const m = useT();
   return (
     <form
       className={styles.form}
@@ -248,7 +252,7 @@ function CommentForm({
     >
       <p className={styles.quote}>“{item.original}”</p>
       <label className="hint" htmlFor="pop-cat">
-        Criterion
+        {m.essay.criterion}
       </label>
       <select
         id="pop-cat"
@@ -263,7 +267,7 @@ function CommentForm({
         ))}
       </select>
       <label className="hint" htmlFor="pop-why">
-        What&apos;s wrong
+        {m.essay.whatsWrong}
       </label>
       <textarea
         id="pop-why"
@@ -274,7 +278,7 @@ function CommentForm({
         onChange={(e) => setItem({ ...item, explanation: e.target.value })}
       />
       <label className="hint" htmlFor="pop-fix">
-        Better version
+        {m.essay.betterVersion}
       </label>
       <textarea
         id="pop-fix"
@@ -286,15 +290,15 @@ function CommentForm({
       <div className={styles.popActions}>
         {onRemove && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={onRemove}>
-            Remove
+            {m.common.remove}
           </button>
         )}
         <span className={styles.spacer} />
         <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
-          Cancel
+          {m.common.cancel}
         </button>
         <button type="submit" className="btn btn-primary btn-sm" disabled={!valid}>
-          Save
+          {m.common.save}
         </button>
       </div>
     </form>

@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import type { Profile } from "../lib/api";
 import { roleAllows, type Access } from "../lib/access";
 import { useApi, useLoad } from "../lib/use-api";
+import { useT } from "../lib/i18n";
 import { Io, type IoMood } from "./io";
 
 interface Account {
@@ -54,21 +55,23 @@ export const isTeacher = (p?: Profile) => p?.role === "teacher" || p?.role === "
 /** Shows children once the server confirms the role. Never redirects, so a brand-new account is not bounced. */
 export function RoleGate({ access, children }: { access: Access; children: ReactNode }) {
   const { loaded, signedIn, profile, profileError, reloadProfile } = useAccount();
+  const m = useT();
+  const t = m.session;
 
   if (loaded && !signedIn) {
     return (
-      <Notice io="idle" title="Sign in to continue">
+      <Notice io="idle" title={t.signInToContinue}>
         <Link className="btn btn-primary" href="/sign-in">
-          Sign in
+          {m.common.signIn}
         </Link>
       </Notice>
     );
   }
   if (profileError && !profile) {
     return (
-      <Notice io="oops" title="We couldn't load your account" body={profileError}>
+      <Notice io="oops" title={t.accountError} body={profileError}>
         <button className="btn btn-secondary" onClick={reloadProfile}>
-          Try again
+          {m.common.tryAgain}
         </button>
       </Notice>
     );
@@ -78,7 +81,7 @@ export function RoleGate({ access, children }: { access: Access; children: React
       <div className="page page-narrow" aria-busy="true" style={{ justifyItems: "center", paddingTop: 80 }}>
         <Io mood="busy" size={80} />
         <p className="muted" role="status">
-          Setting up your account…
+          {t.settingUp}
         </p>
       </div>
     );
@@ -87,11 +90,11 @@ export function RoleGate({ access, children }: { access: Access; children: React
     return (
       <Notice
         io="lost"
-        title={access === "admin" ? "This page is for admins" : "Bulk grading is for teacher accounts"}
-        body="You can still grade single essays from the home page."
+        title={access === "admin" ? t.adminOnly : t.teacherOnly}
+        body={t.stillSingle}
       >
         <Link className="btn btn-primary" href="/">
-          Go to grading
+          {t.goGrading}
         </Link>
       </Notice>
     );

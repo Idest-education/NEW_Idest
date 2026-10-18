@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import {
-  ABUSE_COPY,
   CRITERIA,
   criterionName,
   describeError,
@@ -15,28 +14,14 @@ import {
   type SentenceFeedback,
   type Submission,
 } from "../lib/api";
-import { band, bandTone, dateTime, isWorking, overallFrom, STATUS_LABEL, taskLabel, withOverall } from "../lib/format";
+import { band, bandTone, dateTime, isWorking, overallFrom, taskLabel, withOverall } from "../lib/format";
+import { useT } from "../lib/i18n";
 import { useApi, useLoad } from "../lib/use-api";
 import { EssayText } from "./essay-text";
 import { Icon } from "./icon";
 import { Notice } from "./session";
 import { useToast } from "./toast";
 import styles from "./review.module.css";
-
-const TIMELINE: Record<string, string> = {
-  ai_scoring: "AI scored",
-  teacher_revision: "Draft saved",
-  published_active: "Finalized",
-  published_superseded: "Finalized, then reopened",
-};
-
-const DONE_COPY: Record<string, string> = {
-  save: "Draft saved.",
-  publish: "Finalized. The score is now final.",
-  reopen: "Reopened. Edit away.",
-  retry: "Sent back to Io for grading.",
-  abuse: "Got it. Decision saved.",
-};
 
 export function Review({ id }: { id: string }) {
   const api = useApi();
@@ -45,6 +30,8 @@ export function Review({ id }: { id: string }) {
     api.history(id),
   );
   const toast = useToast();
+  const m = useT();
+  const t = m.review;
   const [action, setAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,9 +44,9 @@ export function Review({ id }: { id: string }) {
 
   if (submission.error && !submission.data) {
     return (
-      <Notice io="lost" title="We couldn't open this essay" body={submission.error}>
+      <Notice io="lost" title={t.openError} body={submission.error}>
         <button className="btn btn-secondary" onClick={submission.reload}>
-          Try again
+          {m.common.tryAgain}
         </button>
       </Notice>
     );
@@ -84,7 +71,7 @@ export function Review({ id }: { id: string }) {
     setError(null);
     try {
       await fn();
-      toast(DONE_COPY[label] ?? "Done.");
+      toast(t.doneCopy[label] ?? m.common.done);
       submission.reload();
     } catch (err) {
       setError(describeError(err));
@@ -97,34 +84,34 @@ export function Review({ id }: { id: string }) {
     <>
       <div className={styles.crumbs}>
         <Link href={s.batchId ? `/batches/${s.batchId}` : "/history"} className="hint">
-          ← {s.batchId ? "Batch" : "History"}
+          ← {s.batchId ? t.backBatch : t.backHistory}
         </Link>
       </div>
       <div className="row">
-        <h1 className={styles.title}>{s.sourceRef?.studentLabel || "Essay"}</h1>
+        <h1 className={styles.title}>{s.sourceRef?.studentLabel || t.essay}</h1>
         <span className="chip">{taskLabel(s.taskType)}</span>
-        <span className="chip num">{s.wordCount} words</span>
+        <span className="chip num">{m.common.words(s.wordCount)}</span>
         <span className={`chip ${finalized ? "chip-ok" : s.status === "failed" ? "chip-danger" : ""}`}>
-          {STATUS_LABEL[s.status]}
+          {m.status[s.status]}
         </span>
       </div>
       <p className={styles.prompt}>{s.taskPrompt}</p>
       {s.taskImageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- remote chart from the API host
-        <img src={s.taskImageUrl} alt="Task 1 chart" className={styles.chart} />
+        <img src={s.taskImageUrl} alt={m.common.chartAlt} className={styles.chart} />
       )}
       {s.status === "abuse" && (
         <div className="alert alert-mark" role="alert" style={{ display: "grid" }}>
           <strong>
-            <Icon name="flag" /> This essay was held back before grading.
+            <Icon name="flag" /> {t.heldBack}
           </strong>
           <span>
             {(s.abuseReason ?? "")
               .split(",")
-              .map((r) => ABUSE_COPY[r])
+              .map((r) => m.errors.abuse[r])
               .filter(Boolean)
-              .join(" ") || "It looks unusual."}{" "}
-            Decide what to do with it.
+              .join(" ") || t.unusual}{" "}
+            {t.decide}
           </span>
           <div className="row" style={{ marginTop: 6 }}>
             <button
@@ -132,21 +119,21 @@ export function Review({ id }: { id: string }) {
               disabled={action !== null}
               onClick={() => run("abuse", () => api.abuseReview(id, "reject", "requeue"))}
             >
-              It&apos;s fine, grade it
+              {t.fineGrade}
             </button>
             <button
               className="btn btn-secondary btn-sm"
               disabled={action !== null}
               onClick={() => run("abuse", () => api.abuseReview(id, "reject", "manual"))}
             >
-              I&apos;ll grade it myself
+              {t.gradeMyself}
             </button>
             <button
               className="btn btn-ghost btn-sm"
               disabled={action !== null}
               onClick={() => run("abuse", () => api.abuseReview(id, "confirm"))}
             >
-              Keep it flagged
+              {t.keepFlagged}
             </button>
           </div>
         </div>
@@ -156,17 +143,17 @@ export function Review({ id }: { id: string }) {
 
   const footer = (
     <details className={styles.history}>
-      <summary>History</summary>
+      <summary>{t.history}</summary>
       {history.data ? (
         <ol>
-          {history.data.timeline.map((t, i) => (
+          {history.data.timeline.map((e, i) => (
             <li key={i}>
-              <span>{TIMELINE[t.type] ?? t.type}</span> <span className="hint">{dateTime(t.timestamp)}</span>
+              <span>{t.timeline[e.type] ?? e.type}</span> <span className="hint">{dateTime(e.timestamp)}</span>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="hint">{history.error ?? "Loading…"}</p>
+        <p className="hint">{history.error ?? m.common.loading}</p>
       )}
     </details>
   );
@@ -176,20 +163,20 @@ export function Review({ id }: { id: string }) {
       <div aria-live="polite" role="status">
         {isWorking(s.status) && (
           <p className="alert">
-            <Icon name="hourglass_top" /> AI is grading this essay. You can start your own scores now.
+            <Icon name="hourglass_top" /> {t.aiGrading}
           </p>
         )}
       </div>
       {s.status === "failed" && (
         <div className="alert alert-danger" role="alert" style={{ alignItems: "center", flexWrap: "wrap" }}>
           <Icon name="error" />
-          <span style={{ flex: 1 }}>AI grading failed. Try again, or grade it yourself.</span>
+          <span style={{ flex: 1 }}>{t.aiFailed}</span>
           <button
             className="btn btn-secondary btn-sm"
             disabled={action !== null}
             onClick={() => run("retry", () => api.retryScoring(id))}
           >
-            <Icon name="refresh" /> Retry AI grading
+            <Icon name="refresh" /> {t.retryAi}
           </button>
         </div>
       )}
@@ -277,6 +264,8 @@ function Workspace({
   const [sentences, setSentences] = useState<SentenceFeedback[]>(start?.feedback.sentence_feedback ?? []);
   const [problem, setProblem] = useState<string | null>(null);
   const banner = useRef<HTMLDivElement>(null);
+  const m = useT();
+  const t = m.review;
 
   useEffect(() => {
     // After Finalize the button sits at the bottom; bring the confirmation into view.
@@ -335,7 +324,7 @@ function Workspace({
   };
 
   const submit = (publish: boolean) => {
-    if (!complete) return setProblem("Give all four criteria a band first.");
+    if (!complete) return setProblem(t.needAllBands);
     setProblem(null);
     onSave(
       dirty
@@ -351,7 +340,7 @@ function Workspace({
 
   return (
     <div className={styles.panes}>
-      <section className={styles.essayPane} aria-label="Essay">
+      <section className={styles.essayPane} aria-label={t.essayPane}>
         {header}
         <div className={styles.essay}>
           <EssayText
@@ -362,27 +351,25 @@ function Workspace({
           />
         </div>
         <p className="hint">
-          {sentences.length > 0 ? `${sentences.length} sentence comment${sentences.length === 1 ? "" : "s"}. ` : ""}
-          {finalized
-            ? "Hover a highlight to read its comment."
-            : "Hover a highlight to read it, click to edit, or select any text to add your own comment."}
+          {sentences.length > 0 ? t.sentenceComments(sentences.length) : ""}
+          {finalized ? t.hintFinalized : t.hintEdit}
         </p>
         {footer}
       </section>
 
-      <section className={styles.formPane} aria-label="Assessment">
+      <section className={styles.formPane} aria-label={t.assessmentPane}>
         {alerts}
         <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
           <div className={styles.bandRow}>
             <div>
-              <span className="hint">{finalized ? "AI band" : "AI"}</span>
+              <span className="hint">{finalized ? t.aiBand : t.ai}</span>
               <p className={`${changed || finalized ? styles.aiBand : styles.mainBand} num`}>{band(ai?.scores.overall)}</p>
             </div>
             {(changed || finalized) && (
               <>
                 <Icon name="arrow_upward" className={styles.arrow} />
                 <div>
-                  <span className="hint">{finalized ? "Final" : "Your band"}</span>
+                  <span className="hint">{finalized ? t.final : t.yourBand}</span>
                   <p className={`${styles.mainBand} num`} aria-live="polite">
                     {band(overall)}
                   </p>
@@ -391,7 +378,7 @@ function Workspace({
             )}
             {ai && changed && !finalized && (
               <button type="button" className={styles.linkButton} style={{ marginLeft: "auto" }} onClick={adoptAiBands}>
-                Use all AI bands
+                {t.useAllAi}
               </button>
             )}
           </div>
@@ -399,15 +386,15 @@ function Workspace({
           {finalized && (
             <div ref={banner} className="alert alert-ok" style={{ alignItems: "center", flexWrap: "wrap" }}>
               <Icon name="check_circle" />
-              <span style={{ flex: 1 }}>Finalized {publishedAt ? dateTime(publishedAt) : ""}. Reopen to make changes.</span>
+              <span style={{ flex: 1 }}>{t.finalizedAt(publishedAt ? dateTime(publishedAt) : "")}</span>
               <button type="button" className="btn btn-secondary btn-sm" onClick={onReopen} disabled={busy !== null}>
-                {busy === "reopen" ? "Reopening" : "Reopen"}
+                {busy === "reopen" ? t.reopening : t.reopen}
               </button>
             </div>
           )}
 
           <fieldset className={styles.fieldset} disabled={finalized || busy !== null}>
-            <legend className="sr-only">Scores and comments</legend>
+            <legend className="sr-only">{t.scoresLegend}</legend>
             <div className={styles.criteria}>
               {CRITERIA.map((c) => {
                 const { name, short } = criterionName(c, submission.taskType);
@@ -432,7 +419,7 @@ function Workspace({
                     <div className={styles.critMeta}>
                       {aiValue !== undefined && (
                         <span className="hint num">
-                          AI <strong>{band(aiValue)}</strong>
+                          {t.ai} <strong>{band(aiValue)}</strong>
                         </span>
                       )}
                       {differs && (
@@ -444,17 +431,17 @@ function Workspace({
                             if (aiNote) setNotes((n) => ({ ...n, [c.key]: aiNote.comment }));
                           }}
                         >
-                          Use AI
+                          {t.useAi}
                         </button>
                       )}
                       {(aiNote?.reasoning || !!aiNote?.evidence?.length) && (
                         <>
                           <button type="button" className={styles.linkButton} popoverTarget={whyId}>
-                            Why?
+                            {t.why}
                           </button>
                           <div id={whyId} popover="auto" className={styles.whyPop}>
                             <p className={styles.whyTitle}>
-                              Why the AI gave {name} {band(aiValue)}
+                              {t.whyAiGave(name, band(aiValue))}
                             </p>
                             {aiNote.evidence?.map((q, i) => (
                               <blockquote key={i} className={styles.quote}>
@@ -467,13 +454,13 @@ function Workspace({
                       )}
                     </div>
                     <label className="sr-only" htmlFor={`note-${c.key}`}>
-                      Comment on {name}
+                      {t.commentOn(name)}
                     </label>
                     <textarea
                       id={`note-${c.key}`}
                       className={`textarea ${styles.critNote}`}
                       rows={5}
-                      placeholder={`What should the student know about ${name.toLowerCase()}?`}
+                      placeholder={t.notePlaceholder(name)}
                       value={notes[c.key]}
                       onChange={(e) => setNotes((n) => ({ ...n, [c.key]: e.target.value }))}
                     />
@@ -485,18 +472,18 @@ function Workspace({
             <section className={styles.section} aria-labelledby="fb-h">
               <div className={styles.sectionHead}>
                 <label id="fb-h" htmlFor="fb-comment" className={styles.h2}>
-                  Overall comment
+                  {t.overallComment}
                 </label>
                 {ai && (
                   <button type="button" className={styles.linkButton} onClick={resetComments}>
-                    Reset all comments to the AI&apos;s
+                    {t.resetComments}
                   </button>
                 )}
               </div>
               <textarea
                 id="fb-comment"
                 className={`textarea ${styles.grow}`}
-                placeholder="The one paragraph the student reads first."
+                placeholder={t.overallPlaceholder}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
               />
@@ -512,10 +499,10 @@ function Workspace({
               ) : (
                 <span className="hint">
                   {unsaved
-                    ? "Unsaved changes"
+                    ? t.unsaved
                     : latest
-                      ? `Draft ${latest.revisionNumber} saved ${dateTime(latest.createdAt)}`
-                      : "Not saved yet"}
+                      ? t.draftSaved(latest.revisionNumber, dateTime(latest.createdAt))
+                      : t.notSaved}
                 </span>
               )}
               <button
@@ -524,15 +511,15 @@ function Workspace({
                 onClick={() => submit(false)}
                 disabled={busy !== null || !dirty}
               >
-                {busy === "save" ? "Saving" : "Save draft"}
+                {busy === "save" ? m.common.saving : t.saveDraft}
               </button>
               <button type="button" className="btn btn-primary" onClick={() => submit(true)} disabled={busy !== null}>
-                <Icon name="check" /> {busy === "publish" ? "Finalizing" : "Finalize"}
+                <Icon name="check" /> {busy === "publish" ? t.finalizing : t.finalize}
               </button>
             </div>
           )}
           {submission.source === "public" && !finalized && (
-            <p className="hint">Finalizing replaces the AI result on this essay&apos;s shared link.</p>
+            <p className="hint">{t.replacesLink}</p>
           )}
         </form>
       </section>
@@ -554,21 +541,22 @@ function BandStepper({
 }) {
   const step = (d: number) => onChange(Math.min(9, Math.max(0, (value ?? start - d) + d)));
   const tone = value === null ? "" : `tone-${bandTone(value)}`;
+  const t = useT().review;
   return (
-    <div className={styles.stepper} role="group" aria-label={`${label} band`}>
+    <div className={styles.stepper} role="group" aria-label={t.bandGroup(label)}>
       <button
         type="button"
         className={styles.stepBtn}
         onClick={() => step(-0.5)}
         disabled={value === 0}
-        aria-label={`Lower ${label}`}
+        aria-label={t.lower(label)}
       >
         −
       </button>
       <output
         className={`${styles.stepValue} num ${tone}`}
         tabIndex={0}
-        aria-label={`${label}: ${value === null ? "no band" : band(value)}. Use arrow keys to change.`}
+        aria-label={t.stepper(label, value === null ? null : band(value))}
         onKeyDown={(e) => {
           if (e.currentTarget.closest("fieldset")?.disabled) return;
           if (e.key === "ArrowUp" || e.key === "ArrowRight") step(0.5);
@@ -584,7 +572,7 @@ function BandStepper({
         className={styles.stepBtn}
         onClick={() => step(0.5)}
         disabled={value === 9}
-        aria-label={`Raise ${label}`}
+        aria-label={t.raise(label)}
       >
         +
       </button>

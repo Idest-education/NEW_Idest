@@ -14,6 +14,8 @@
   --accent-soft: #e8edff;
   --accent-text: #264be8;
   --accent-contrast: #ffffff;
+  /* Resolved here, where --accent means ours; see ClerkProvider in app/layout.tsx. */
+  --auth-primary: var(--accent);
   --mark: #5c4400;
   --mark-bg: #ffe14d;
   --danger: #c8323a;
@@ -501,4 +503,11 @@ dialog::backdrop {
 
 .tile-great {
   background: var(--accent-soft);
+}
+
+/* Clerk draws these outlines at ~7-11% of colorBorder, which vanishes on the dark surface. */
+.cl-socialButtonsIconButton[data-variant],
+.cl-socialButtonsBlockButton[data-variant],
+.cl-formFieldInput:not(:focus) {
+  box-shadow: 0 0 0 1px var(--line-strong);
 }

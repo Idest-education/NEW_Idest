@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageTitle } from "../../../lib/server-locale";
 import { Review } from "../../../components/review";
 import { RoleGate } from "../../../components/session";
 
-export const metadata: Metadata = { title: "Review" };
+export const generateMetadata = pageTitle("review");
 
 export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

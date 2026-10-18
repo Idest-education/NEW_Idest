@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ClipboardEvent, type FormEvent } from "react";
 import { describeError, type TaskType } from "../lib/api";
 import { useApi } from "../lib/use-api";
+import { useT } from "../lib/i18n";
 import { ChartPicker, DropZone, pastedImage, TaskToggle } from "./composer-parts";
 import { useToast } from "./toast";
 import { Icon } from "./icon";
@@ -22,11 +23,13 @@ export function NewBatch() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const m = useT();
+  const t = m.newBatch;
 
   const onPaste = (e: ClipboardEvent) => {
     const image = pastedImage(e);
     if (!image) return;
-    toast(taskType === "task_1" ? "Chart added." : "Chart added. Switched to Task 1.");
+    toast(taskType === "task_1" ? m.composer.chartAdded : m.composer.chartAddedSwitched);
     setTaskType("task_1");
     setChart(image);
   };
@@ -34,9 +37,9 @@ export function NewBatch() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!name.trim()) return setError("Give the batch a name, like the class and week.");
-    if (!prompt.trim()) return setError("Add the question the essays answer.");
-    if (files.length === 0) return setError("Add at least one file.");
+    if (!name.trim()) return setError(t.needName);
+    if (!prompt.trim()) return setError(t.needQuestion);
+    if (files.length === 0) return setError(t.needFiles);
     setBusy(true);
     let batchId: string | null = null;
     try {
@@ -62,8 +65,8 @@ export function NewBatch() {
 
   return (
     <div className={styles.wrap}>
-      <h1 className={styles.greeting}>Grade a whole class.</h1>
-      <p className={styles.sub}>One question, many essays. Photos, PDF, Word or Excel; AIO finds each essay.</p>
+      <h1 className={styles.greeting}>{t.title}</h1>
+      <p className={styles.sub}>{t.sub}</p>
 
       <form className={styles.card} onSubmit={submit} onPaste={onPaste} noValidate>
         <div className={styles.head}>
@@ -73,12 +76,12 @@ export function NewBatch() {
         <div className={styles.fields}>
           <div className="field">
             <label className="label" htmlFor="batch-name">
-              Batch name
+              {t.name}
             </label>
             <input
               id="batch-name"
               className="input"
-              placeholder="e.g. Class 10A, week 3"
+              placeholder={t.namePlaceholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={160}
@@ -87,13 +90,13 @@ export function NewBatch() {
           </div>
           <div className="field">
             <label className="label" htmlFor="batch-question">
-              Question
+              {t.question}
             </label>
             <textarea
               id="batch-question"
               className="textarea"
               rows={3}
-              placeholder="The question every essay answers. A spreadsheet row or document that names its own question keeps it."
+              placeholder={t.questionPlaceholder}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               maxLength={4000}
@@ -104,12 +107,12 @@ export function NewBatch() {
         </div>
         <div className={styles.foot}>
           <span className="hint num">
-            {files.length} file{files.length === 1 ? "" : "s"}
+            {t.files(files.length)}
           </span>
           <span className={styles.spacer} />
           <button type="submit" className={`btn btn-primary ${styles.send}`} disabled={busy}>
             {busy ? <Icon name="progress_activity" className={styles.spin} /> : <Icon name="arrow_upward" />}
-            {busy ? "Uploading" : "Start grading"}
+            {busy ? t.uploading : t.start}
           </button>
         </div>
         {error && (
