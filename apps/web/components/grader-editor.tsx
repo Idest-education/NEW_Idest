@@ -34,7 +34,10 @@ export function GraderEditor({ grader }: { grader?: Grader }) {
     setError(null);
     setBusy(true);
     try {
-      setDraftId((await action()).id);
+      const next = await action();
+      setDraftId(next.id);
+      // Answering keeps the same draft id, so the key does not change: fetch again to resume polling.
+      if (next.id === draftId) draft.reload();
     } catch (err) {
       setError(describeError(err));
     }
@@ -214,7 +217,7 @@ function Review({
             <textarea
               id={`crit-desc-${c.key}`}
               className="textarea"
-              rows={3}
+              rows={5}
               maxLength={600}
               value={c.description}
               onChange={(e) => edit(c.key, { description: e.target.value })}

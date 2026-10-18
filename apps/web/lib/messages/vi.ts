@@ -92,6 +92,7 @@ export const vi: Messages = {
     exams: "Bài thi",
     recentsError: "Chưa tải được bài gần đây.",
     recentsEmpty: "Bài bạn chấm và các lô bài sẽ hiện ở đây.",
+    recentsEmptyLearner: "Bài bạn chấm sẽ hiện ở đây.",
     signInTitle: "Đăng nhập để chấm cả lớp",
     signInBody: "Chấm nguyên lớp từ ảnh, PDF, Word hay Excel, rồi tải điểm về. Vẫn miễn phí nha.",
     preferences: "Giao diện & ngôn ngữ",

@@ -91,6 +91,7 @@ export const en = {
     exams: "Exams",
     recentsError: "Couldn't load recent work.",
     recentsEmpty: "Your gradings and batches will show up here.",
+    recentsEmptyLearner: "Your gradings will show up here.",
     signInTitle: "Sign in for bulk grading",
     signInBody: "Grade a whole class from photos, PDF, Word or Excel, then download the scores. Still free.",
     preferences: "Theme & language",

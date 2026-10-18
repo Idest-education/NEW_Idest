@@ -183,7 +183,7 @@ function Recents({ teacher }: { teacher: boolean }) {
 
   if (error && !data) return <p className={styles.recentsNote}>{m.shell.recentsError}</p>;
   if (!data) return <div className="skeleton" style={{ height: 96, margin: "0 8px" }} />;
-  if (data.length === 0) return <p className={styles.recentsNote}>{m.shell.recentsEmpty}</p>;
+  if (data.length === 0) return <p className={styles.recentsNote}>{teacher ? m.shell.recentsEmpty : m.shell.recentsEmptyLearner}</p>;
 
   return (
     <>
