@@ -21,7 +21,7 @@ const DAY_MS = 24 * HOUR_MS;
 const RETRYABLE = new Set<SubmissionStatus>([SubmissionStatus.failed, SubmissionStatus.submitted]);
 
 export interface Caller {
-  /** Set only for a signed-in teacher or admin; they own what they grade. */
+  /** Set only for a signed-in teacher, learner or admin; they own what they grade. */
   user: User | null;
   clientHash: string;
 }
@@ -55,7 +55,7 @@ export class GradingService {
 
   ownerOf(caller: Caller): string | null {
     const u = caller.user;
-    return u && (u.role === Role.teacher || u.role === Role.admin) ? u.id : null;
+    return u && (u.role === Role.teacher || u.role === Role.admin || u.role === Role.learner) ? u.id : null;
   }
 
   /**
@@ -269,7 +269,7 @@ export class GradingService {
     };
   }
 
-  /** A signed-in teacher's own single-essay gradings, newest first. */
+  /** A signed-in user's own single-essay gradings, newest first. */
   async mine(ownerId: string, page = 1, limit = 20) {
     const where: Prisma.SubmissionWhereInput = { ownerId, source: SubmissionSource.public };
     const take = Math.min(limit, 100);

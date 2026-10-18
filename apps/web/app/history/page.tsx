@@ -6,7 +6,7 @@ export const generateMetadata = pageTitle("history");
 
 export default function HistoryPage() {
   return (
-    <RoleGate access="teacher">
+    <RoleGate access="member">
       <HistoryView />
     </RoleGate>
   );

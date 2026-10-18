@@ -154,7 +154,22 @@ describe('UserSyncService.getOrCreate', () => {
     });
   });
 
-  it('ignores a non-student role hint in unsafeMetadata and still defaults to teacher', async () => {
+  it('creates a learner when the sign-up chooser picked learner', async () => {
+    prisma.user.findUnique.mockResolvedValueOnce(null);
+    clerk.users.getUser.mockResolvedValueOnce(clerkUser({ unsafeMetadata: { role: 'learner' } }));
+    prisma.user.create.mockResolvedValueOnce({ id: 'row_learner', role: 'learner' });
+
+    await service.getOrCreate({ clerkUserId: 'user_new' });
+
+    expect(prisma.user.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ role: 'learner' }),
+    });
+    expect(clerk.users.updateUserMetadata).toHaveBeenCalledWith('user_new', {
+      publicMetadata: { role: 'learner' },
+    });
+  });
+
+  it('ignores an admin role hint in unsafeMetadata and still defaults to teacher', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(null);
     clerk.users.getUser.mockResolvedValueOnce(clerkUser({ unsafeMetadata: { role: 'admin' } }));
     prisma.user.create.mockResolvedValueOnce({ id: 'row_hint2', role: 'teacher' });

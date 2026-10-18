@@ -106,8 +106,8 @@ export class GradingController {
   }
 
   @Get('mine')
-  @Roles('teacher', 'admin')
-  @ApiOperation({ summary: "The signed-in teacher's single-essay gradings" })
+  @Roles('teacher', 'learner', 'admin')
+  @ApiOperation({ summary: "The signed-in user's single-essay gradings" })
   mine(@CurrentUser() user: User, @Query() query: PageQueryDto) {
     return this.grading.mine(user.id, query.page, query.limit);
   }

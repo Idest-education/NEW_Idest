@@ -58,7 +58,16 @@ export const en = {
     "Previous 7 days": "Previous 7 days",
     Earlier: "Earlier",
   },
-  role: { student: "Student", teacher: "Teacher", admin: "Admin" },
+  signUp: {
+    question: "How will you use AIO?",
+    learner: "I'm a learner",
+    learnerBody: "I'm studying for IELTS on my own. Practise, get graded and track my band.",
+    teacher: "I'm a teacher",
+    teacherBody: "I teach on my own or at a small center. Grade my students' essays in bulk.",
+    asLearner: "Signing up as a learner",
+    asTeacher: "Signing up as a teacher",
+  },
+  role: { student: "Student", teacher: "Teacher", admin: "Admin", learner: "Learner" },
   shell: {
     skip: "Skip to content",
     sidebar: "Sidebar",

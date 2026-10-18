@@ -67,10 +67,10 @@ describe('UsersController', () => {
     expect(profile).not.toHaveProperty('clerkUserId');
   });
 
-  it('restricts account deletion to teachers', () => {
+  it('restricts account deletion to teachers and learners', () => {
     const roles = new Reflector().get<Role[]>(ROLES_KEY, UsersController.prototype.deleteMe);
 
-    expect(roles).toEqual(['teacher']);
+    expect(roles).toEqual(['teacher', 'learner']);
   });
 
   it('passes the typed confirmation through to UsersService', async () => {

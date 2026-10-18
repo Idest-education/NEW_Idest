@@ -82,6 +82,7 @@ function Sidebar({ onHide, hideLabel }: { onHide: () => void; hideLabel: string 
   const pathname = usePathname();
   const { signedIn, profile } = useAccount();
   const teacher = isTeacher(profile);
+  const member = teacher || profile?.role === "learner";
   const current = (href: string) => (pathname === href ? "page" : undefined);
   const m = useT();
   const t = m.shell;
@@ -109,14 +110,16 @@ function Sidebar({ onHide, hideLabel }: { onHide: () => void; hideLabel: string 
             <Link href="/batches" className={styles.navItem} aria-current={current("/batches")}>
               <Icon name="stacks" /> {t.batches}
             </Link>
-            <Link href="/history" className={styles.navItem} aria-current={current("/history")}>
-              <Icon name="history" /> {t.history}
-            </Link>
           </>
+        )}
+        {member && (
+          <Link href="/history" className={styles.navItem} aria-current={current("/history")}>
+            <Icon name="history" /> {t.history}
+          </Link>
         )}
       </nav>
 
-      <div className={styles.recents}>{teacher ? <Recents /> : !signedIn && <SignInCard />}</div>
+      <div className={styles.recents}>{member ? <Recents teacher={teacher} /> : !signedIn && <SignInCard />}</div>
 
       <div className={styles.sideFoot}>{signedIn ? <AccountMenu /> : <ThemeMenu />}</div>
     </div>
@@ -133,13 +136,13 @@ interface Recent {
   tone?: Tone;
 }
 
-function Recents() {
+function Recents({ teacher }: { teacher: boolean }) {
   const api = useApi();
   const pathname = usePathname();
   const { recentsVersion } = useAccount();
   const m = useT();
-  const { data, error } = useLoad(`recents:${recentsVersion}`, async (): Promise<Recent[]> => {
-    const [mine, batches] = await Promise.all([api.mine(1, 20), api.batches()]);
+  const { data, error } = useLoad(`recents:${recentsVersion}:${teacher}`, async (): Promise<Recent[]> => {
+    const [mine, batches] = await Promise.all([api.mine(1, 20), teacher ? api.batches() : []]);
     return [
       ...mine.data.map((g) => ({
         key: `g${g.id}`,

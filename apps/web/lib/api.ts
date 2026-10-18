@@ -6,7 +6,7 @@ import { messages } from "./locale";
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 export type TaskType = "task_1" | "task_2";
-export type Role = "student" | "teacher" | "admin";
+export type Role = "student" | "teacher" | "admin" | "learner";
 export type SubmissionStatus =
   | "submitted"
   | "queued"

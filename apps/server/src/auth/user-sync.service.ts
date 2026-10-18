@@ -13,6 +13,8 @@ import type { RequestAuth } from './types.js';
 import type { Role } from '@repo/auth-contract';
 import { acceptPendingInvitations } from '../classes/class-invitations.js';
 
+const SELF_SERVE_ROLES: readonly Role[] = ['learner', 'teacher', 'student'];
+
 @Injectable()
 export class UserSyncService {
   private readonly logger = new Logger(UserSyncService.name);
@@ -71,11 +73,11 @@ export class UserSyncService {
       role?: Role;
       invitedBy?: string;
     };
-    // Client-settable, so only ever trusted for the one low-privilege signal it
-    // carries: "I signed up from a class invite link, treat me as a student."
-    // Anything else (teacher/admin) is ignored and falls through to the default.
+    // Client-settable, so only trusted for the roles anyone may pick for themselves:
+    // the sign-up chooser (learner/teacher) and a legacy class invite link (student).
+    // Anything else (admin) is ignored and falls through to the default.
     const unsafeMetadata = (clerkUser.unsafeMetadata ?? {}) as { role?: string };
-    const unsafeRoleHint: Role | undefined = unsafeMetadata.role === 'student' ? 'student' : undefined;
+    const unsafeRoleHint = SELF_SERVE_ROLES.find((r) => r === unsafeMetadata.role);
     const roleWasDefaulted = !metadata.role;
     const role: Role = metadata.role ?? unsafeRoleHint ?? 'teacher';
 

@@ -59,7 +59,16 @@ export const vi: Messages = {
     "Previous 7 days": "7 ngày qua",
     Earlier: "Trước đó",
   },
-  role: { student: "Học viên", teacher: "Giáo viên", admin: "Admin" },
+  signUp: {
+    question: "Bạn sẽ dùng AIO để làm gì?",
+    learner: "Mình là người tự học",
+    learnerBody: "Mình tự ôn IELTS. Luyện viết, được chấm điểm và theo dõi band của mình.",
+    teacher: "Mình là giáo viên",
+    teacherBody: "Mình dạy tự do hoặc ở trung tâm nhỏ. Chấm bài học viên hàng loạt.",
+    asLearner: "Đăng ký với vai trò người tự học",
+    asTeacher: "Đăng ký với vai trò giáo viên",
+  },
+  role: { student: "Học viên", teacher: "Giáo viên", admin: "Admin", learner: "Người tự học" },
   shell: {
     skip: "Bỏ qua, vào nội dung",
     sidebar: "Thanh bên",

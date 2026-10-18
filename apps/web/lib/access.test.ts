@@ -6,7 +6,7 @@ describe("accessFor", () => {
     ["/", "public"],
     ["/r/123", "public"],
     ["/sign-in/factor-one", "public"],
-    ["/history", "teacher"],
+    ["/history", "member"],
     ["/batches", "teacher"],
     ["/batches/new", "teacher"],
     ["/review/abc", "teacher"],
@@ -51,5 +51,8 @@ describe("roleAllows", () => {
     expect(roleAllows("teacher", "admin")).toBe(true);
     expect(roleAllows("admin", "teacher")).toBe(false);
     expect(roleAllows("signed-in", "student")).toBe(true);
+    expect(roleAllows("member", "learner")).toBe(true);
+    expect(roleAllows("member", "student")).toBe(false);
+    expect(roleAllows("teacher", "learner")).toBe(false);
   });
 });

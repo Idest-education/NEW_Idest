@@ -12,6 +12,7 @@ enum Role {
   student
   teacher
   admin
+  learner
 }
 
 enum UserStatus {

@@ -18,7 +18,7 @@ export function AccountView() {
     <div className="page page-narrow">
       <h1 className="page-title">{t.title}</h1>
       <NameForm key={profile.displayName} profile={profile} onSaved={reloadProfile} />
-      {profile.role === "teacher" && <DeleteAccount email={profile.email} />}
+      {(profile.role === "teacher" || profile.role === "learner") && <DeleteAccount email={profile.email} />}
     </div>
   );
 }

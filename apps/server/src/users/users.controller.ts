@@ -72,7 +72,7 @@ export class UsersController {
    * only studied with them are soft-deleted. Submissions are kept.
    */
   @Delete('me')
-  @Roles('teacher')
+  @Roles('teacher', 'learner')
   deleteMe(
     @CurrentUser() user: User,
     @Body() dto: DeleteAccountDto,

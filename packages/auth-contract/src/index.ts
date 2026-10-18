@@ -1,4 +1,4 @@
-export const ROLES = ['student', 'teacher', 'admin'] as const;
+export const ROLES = ['student', 'teacher', 'admin', 'learner'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const USER_STATUSES = ['active', 'suspended', 'deleted'] as const;

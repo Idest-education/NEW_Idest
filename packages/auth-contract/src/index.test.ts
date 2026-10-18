@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, USER_STATUSES, isRole } from './index.js';
 
 describe('auth-contract', () => {
-  it('declares the three roles and three statuses', () => {
-    expect([...ROLES]).toEqual(['student', 'teacher', 'admin']);
+  it('declares the four roles and three statuses', () => {
+    expect([...ROLES]).toEqual(['student', 'teacher', 'admin', 'learner']);
     expect([...USER_STATUSES]).toEqual(['active', 'suspended', 'deleted']);
   });
 

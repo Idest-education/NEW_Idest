@@ -2,11 +2,13 @@
 // the server enforces every permission again.
 import type { Role } from "./api";
 
-export type Access = "public" | "signed-in" | "teacher" | "admin";
+/** `member`: a teacher, learner or admin account (not a legacy class student). */
+export type Access = "public" | "signed-in" | "member" | "teacher" | "admin";
 
 const RULES: [RegExp, Access][] = [
   [/^\/admin(\/|$)/, "admin"],
-  [/^\/(history|batches|review)(\/|$)/, "teacher"],
+  [/^\/(batches|review)(\/|$)/, "teacher"],
+  [/^\/history(\/|$)/, "member"],
   [/^\/(account|help)(\/|$)/, "signed-in"],
 ];
 
@@ -17,6 +19,7 @@ export function accessFor(pathname: string): Access {
 export function roleAllows(access: Access, role: Role): boolean {
   if (access === "admin") return role === "admin";
   if (access === "teacher") return role === "teacher" || role === "admin";
+  if (access === "member") return role !== "student";
   return true;
 }
 
