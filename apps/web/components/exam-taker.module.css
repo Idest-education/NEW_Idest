@@ -1,0 +1,134 @@
+.centered {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.intro {
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 20px;
+  padding: 32px 16px;
+}
+
+.intro form {
+  width: 100%;
+  max-width: 560px;
+}
+
+.title {
+  font-size: var(--fs-28);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.rules {
+  margin: 0;
+  padding-left: 1.1em;
+  display: grid;
+  gap: 4px;
+}
+
+.exam {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  user-select: none;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.barTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timer {
+  font-size: var(--fs-22);
+  font-weight: 800;
+}
+
+.body {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.question {
+  display: grid;
+  gap: 10px;
+}
+
+.prompt {
+  white-space: pre-line;
+  line-height: 1.6;
+}
+
+.chart {
+  max-width: 100%;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.answer {
+  display: grid;
+  gap: 10px;
+}
+
+/* The answer box is the one place text can be selected and typed. */
+.textarea {
+  min-height: 55dvh;
+  font-size: var(--fs-16);
+  line-height: 1.7;
+  user-select: text;
+}
+
+.cover {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  text-align: center;
+}

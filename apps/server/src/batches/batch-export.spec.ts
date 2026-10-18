@@ -99,4 +99,11 @@ describe('buildBatchWorkbook', () => {
     expect(titles.slice(0, 3)).toEqual(['Overall (/10)', 'Answers the question (/10)', 'Organisation (/10)']);
     expect(scoreColumns(null)[1][0]).toBe('Task Response');
   });
+
+  it('adds the exam flags column only for exam batches', () => {
+    expect(scoreColumns(null).map(([t]) => t)).not.toContain('Exam flags');
+    const [title, read] = scoreColumns(null, true).at(-1)!;
+    expect(title).toBe('Exam flags');
+    expect(read({ sourceRef: { flags: 2 } } as ExportItem)).toBe(2);
+  });
 });

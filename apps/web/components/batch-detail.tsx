@@ -232,7 +232,13 @@ export function BatchDetail({ id, uploadFailed }: { id: string; uploadFailed: bo
                       </Link>
                     </th>
                     <td className={styles.source} data-label={t.source}>
-                      {(item.sourceFileId && fileName.get(item.sourceFileId)) || "—"}
+                      {item.flags !== null ? (
+                        <span className={`chip ${item.flags ? "chip-danger" : "chip-ok"}`}>
+                          <Icon name="flag" /> {m.exams.flagCount(item.flags)}
+                        </span>
+                      ) : (
+                        (item.sourceFileId && fileName.get(item.sourceFileId)) || "—"
+                      )}
                     </td>
                     <td className={`${styles.numCol} num`} data-label={t.wordsCol}>
                       {item.wordCount}

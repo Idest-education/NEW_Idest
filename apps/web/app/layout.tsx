@@ -43,6 +43,7 @@ const ICON_NAMES = [
   "label",
   "left_panel_close",
   "light_mode",
+  "link",
   "lock",
   "logout",
   "menu",

@@ -179,6 +179,55 @@ export interface GraderDraft {
   error: string | null;
 }
 
+export interface Exam {
+  id: string;
+  title: string;
+  token: string;
+  task1Prompt: string | null;
+  task1ImageUrl: string | null;
+  task2Prompt: string | null;
+  durationMinutes: number;
+  violationLimit: number | null;
+  batchId: string;
+  closedAt: string | null;
+  createdAt: string;
+  attemptCount?: number;
+}
+export type ViolationType = "left_page" | "fullscreen_exit" | "paste" | "copy" | "drop" | "reload";
+export interface ExamAttemptSummary {
+  id: string;
+  takerName: string;
+  startedAt: string;
+  deadlineAt: string;
+  submittedAt: string | null;
+  submitReason: "taker" | "time" | "violations" | null;
+  violationCount: number;
+  violations: { type: ViolationType; at: string }[];
+}
+export interface ExamPreview {
+  title: string;
+  teacher: string;
+  tasks: TaskType[];
+  durationMinutes: number;
+  violationLimit: number | null;
+  closed: boolean;
+}
+/** An attempt as its taker sees it. `tasks` and `draft` are empty once it is handed in. */
+export interface ExamAttempt {
+  id: string;
+  title: string;
+  takerName: string;
+  deadlineAt: string;
+  serverNow: string;
+  submittedAt: string | null;
+  submitReason: ExamAttemptSummary["submitReason"];
+  violationLimit: number | null;
+  violationCount: number;
+  draft: Partial<Record<TaskType, string>>;
+  tasks: { taskType: TaskType; prompt: string; imageUrl: string | null }[];
+}
+export type ExamAnswers = Partial<Record<TaskType, string>>;
+
 export interface MyGrading {
   id: string;
   status: SubmissionStatus;
@@ -220,6 +269,8 @@ export interface BatchItem {
   sourceFileId: string | null;
   submittedAt: string;
   studentLabel: string | null;
+  /** Times an exam taker was flagged; null for uploaded essays. */
+  flags: number | null;
   aiScores: Scores | null;
   finalScores: Scores | null;
 }
@@ -476,6 +527,32 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
       call<GraderDraft>("POST", `/graders/drafts/${id}/answers`, { json: { answers } }),
     saveGraderDraft: (id: string, input: { systemPrompt: string; criteria: GraderCriterion[] }) =>
       call<Grader>("POST", `/graders/drafts/${id}/save`, { json: input }),
+    exams: () => call<Exam[]>("GET", "/exams"),
+    exam: (id: string) => call<Exam & { attempts: ExamAttemptSummary[] }>("GET", `/exams/${id}`),
+    createExam: (input: {
+      title: string;
+      durationMinutes: number;
+      violationLimit?: number;
+      graderId?: string;
+      task1QuestionId?: string;
+      task1Prompt?: string;
+      task1Image?: File;
+      task2QuestionId?: string;
+      task2Prompt?: string;
+    }) =>
+      call<Exam>("POST", "/exams", {
+        form: form(Object.fromEntries(Object.entries(input).map(([k, v]) => [k, typeof v === "number" ? String(v) : v]))),
+      }),
+    closeExam: (id: string) => call<unknown>("POST", `/exams/${id}/close`),
+    examPreview: (token: string) => call<ExamPreview>("GET", `/exams/link/${encodeURIComponent(token)}`),
+    startExam: (token: string, name: string, captcha?: string) =>
+      call<ExamAttempt>("POST", `/exams/link/${encodeURIComponent(token)}/attempts`, { json: { name }, captcha }),
+    attempt: (id: string) => call<ExamAttempt>("GET", `/exams/attempts/${id}`),
+    saveAttempt: (id: string, answers: ExamAnswers) => call<unknown>("PUT", `/exams/attempts/${id}/draft`, { json: answers }),
+    flagAttempt: (id: string, events: { type: ViolationType; at: string }[]) =>
+      call<{ violationCount: number; submitted: boolean }>("POST", `/exams/attempts/${id}/violations`, { json: { events } }),
+    submitAttempt: (id: string, answers: ExamAnswers) =>
+      call<ExamAttempt>("POST", `/exams/attempts/${id}/submit`, { json: answers }),
     progress: () => call<ProgressPoint[]>("GET", "/grade/progress"),
     mine: (page = 1, limit = 50) => call<Page<MyGrading>>("GET", `/grade/mine?page=${page}&limit=${limit}`),
 

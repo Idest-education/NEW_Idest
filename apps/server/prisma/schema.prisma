@@ -157,6 +157,7 @@ model User {
   intakeFiles      IntakeFile[]        @relation("OwnedIntakeFiles")
   graders          Grader[]
   graderDrafts     GraderDraft[]
+  exams            Exam[]
 
   @@map("users")
 }
@@ -287,6 +288,7 @@ model GradingBatch {
   graderVersion     GraderVersion? @relation(fields: [graderVersionId], references: [id])
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 
+  exam        Exam?
   files       IntakeFile[]
   submissions Submission[]
 
@@ -655,4 +657,53 @@ model GraderDraft {
 
   @@index([ownerId], map: "grader_drafts_owner_id_index")
   @@map("grader_drafts")
+}
+
+/// A timed writing test a teacher shares by link. Every submitted attempt is graded into the exam's batch.
+model Exam {
+  id              String       @id @default(uuid()) @db.Uuid
+  ownerId         String       @map("owner_id") @db.Uuid
+  owner           User         @relation(fields: [ownerId], references: [id])
+  title           String       @db.VarChar(160)
+  /// Unguessable link token; the link is the only way in.
+  token           String       @unique @db.VarChar(64)
+  /// Task snapshots; a null prompt means the exam has no such task.
+  task1Prompt     String?      @map("task1_prompt") @db.Text
+  task1ImageUrl   String?      @map("task1_image_url") @db.Text
+  task2Prompt     String?      @map("task2_prompt") @db.Text
+  durationMinutes Int          @map("duration_minutes")
+  /// Violations that submit the attempt; null means flag only.
+  violationLimit  Int?         @map("violation_limit")
+  batchId         String       @unique @map("batch_id") @db.Uuid
+  batch           GradingBatch @relation(fields: [batchId], references: [id])
+  closedAt        DateTime?    @map("closed_at") @db.Timestamptz(6)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  attempts ExamAttempt[]
+
+  @@index([ownerId], map: "exams_owner_id_index")
+  @@map("exams")
+}
+
+/// One person taking an exam. The server owns the clock: `deadlineAt` is set at start.
+model ExamAttempt {
+  id             String    @id @default(uuid()) @db.Uuid
+  examId         String    @map("exam_id") @db.Uuid
+  exam           Exam      @relation(fields: [examId], references: [id])
+  takerName      String    @map("taker_name") @db.VarChar(120)
+  clientHash     String?   @map("client_hash") @db.VarChar(64)
+  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  deadlineAt     DateTime  @map("deadline_at") @db.Timestamptz(6)
+  submittedAt    DateTime? @map("submitted_at") @db.Timestamptz(6)
+  /// taker | time | violations
+  submitReason   String?   @map("submit_reason") @db.VarChar(20)
+  /// Autosaved answers: { task_1?: string, task_2?: string }.
+  draft          Json      @default("{}") @db.JsonB
+  /// Every flagged event, in order: [{ type, at }].
+  violations     Json      @default("[]") @db.JsonB
+  violationCount Int       @default(0) @map("violation_count")
+
+  @@index([examId], map: "exam_attempts_exam_id_index")
+  @@index([submittedAt, deadlineAt], map: "exam_attempts_open_index")
+  @@map("exam_attempts")
 }

@@ -53,7 +53,7 @@ export function PracticeView() {
             </button>
           ))}
         </div>
-        <form className="row" role="search" onSubmit={search}>
+        <form className="row" role="search" onSubmit={search} style={{ flexWrap: "nowrap", flex: "1 1 260px", maxWidth: 420 }}>
           <label className="sr-only" htmlFor="question-search">
             {t.search}
           </label>
@@ -65,6 +65,7 @@ export function PracticeView() {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             maxLength={200}
+            style={{ flex: 1, minWidth: 0 }}
           />
           <button className="btn btn-secondary btn-icon" aria-label={t.search}>
             <Icon name="search" />

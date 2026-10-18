@@ -32,6 +32,9 @@ export function Shell({ children }: { children: ReactNode }) {
     drawer.current?.close();
   }, [pathname]);
 
+  // Exam links fill the screen: no sidebar to wander off through.
+  if (pathname.startsWith("/x/")) return <main id="main">{children}</main>;
+
   const openNav = () => {
     if (window.matchMedia(DESKTOP).matches) setCollapsed(false);
     else {
@@ -112,6 +115,9 @@ function Sidebar({ onHide, hideLabel }: { onHide: () => void; hideLabel: string 
             </Link>
             <Link href="/batches" className={styles.navItem} aria-current={current("/batches")}>
               <Icon name="stacks" /> {t.batches}
+            </Link>
+            <Link href="/exams" className={styles.navItem} aria-current={current("/exams")}>
+              <Icon name="timer" /> {t.exams}
             </Link>
             <Link href="/graders" className={styles.navItem} aria-current={current("/graders")}>
               <Icon name="rule" /> {t.graders}

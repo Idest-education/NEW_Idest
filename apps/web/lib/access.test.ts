@@ -12,6 +12,8 @@ describe("accessFor", () => {
     ["/batches/new", "teacher"],
     ["/review/abc", "teacher"],
     ["/graders/new", "teacher"],
+    ["/exams/abc", "teacher"],
+    ["/x/some-token", "public"],
     ["/account", "signed-in"],
     ["/help", "signed-in"],
     ["/admin", "admin"],

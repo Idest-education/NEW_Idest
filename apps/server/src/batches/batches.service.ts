@@ -149,6 +149,8 @@ export class BatchesService {
       items: items.map(({ scoringResults, publishedResults, sourceRef, ...item }) => ({
         ...item,
         studentLabel: (sourceRef as { studentLabel?: string | null } | null)?.studentLabel ?? null,
+        // Exam essays carry the taker's flags; null for uploaded essays.
+        flags: (sourceRef as { flags?: number } | null)?.flags ?? null,
         aiScores: scoringResults[0]?.scores ?? null,
         finalScores: publishedResults[0]?.finalScores ?? null,
       })),

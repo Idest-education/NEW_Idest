@@ -28,14 +28,17 @@ const IELTS_CRITERIA = [
 
 type Column = [string, (i: ExportItem) => string | number | null];
 
-/** Score columns, named after the batch's custom grader when it has one. */
-export function scoreColumns(grader: GraderLabel | null): Column[] {
+const flagsOf = (i: ExportItem) => (i.sourceRef as { flags?: number } | null)?.flags;
+
+/** Score columns, named after the batch's custom grader when it has one; exam batches add the taker's flags. */
+export function scoreColumns(grader: GraderLabel | null, exam = false): Column[] {
   const outOf = grader ? ` (/${grader.scaleMax})` : '';
   return [
     [`Overall${outOf}`, (i) => i.scores?.overall ?? null],
     ...(grader?.criteria ?? IELTS_CRITERIA).map(({ key, name }): Column => [`${name}${outOf}`, (i) => i.scores?.[key] ?? null]),
     ['Feedback', (i) => i.summary],
     ['Grading status', (i) => (i.scores ? (i.final ? 'Teacher final' : 'AI draft') : `Not graded (${i.status})`)],
+    ...(exam ? [['Exam flags', (i: ExportItem) => flagsOf(i) ?? null] as Column] : []),
   ];
 }
 
@@ -44,7 +47,7 @@ export function scoreColumns(grader: GraderLabel | null): Column[] {
  * rows, when the whole batch came from one .xlsx; otherwise a plain results sheet.
  */
 export async function buildBatchWorkbook(grader: GraderLabel | null, files: ExportFile[], items: ExportItem[]): Promise<Buffer> {
-  const columns = scoreColumns(grader);
+  const columns = scoreColumns(grader, items.some((i) => flagsOf(i) !== undefined));
   const scoreCells = (item: ExportItem) => columns.map(([, read]) => read(item));
   const workbook = new ExcelJS.Workbook();
   const only = files.length === 1 ? files[0] : null;
