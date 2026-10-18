@@ -512,7 +512,7 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
     quota: () => call<Quota>("GET", "/grade/quota"),
     chat: (id: string) => call<ChatThread>("GET", `/grade/${id}/chat`),
     ask: (id: string, question: string) => call<ChatTurn>("POST", `/grade/${id}/chat`, { json: { question } }),
-    questions: (q: { page: number; limit: number; taskType?: TaskType; q?: string }) =>
+    questions: (q: { page: number; limit: number; taskType?: TaskType; q?: string; sort?: "popular" | "new" }) =>
       call<Page<Question>>("GET", `/questions?${new URLSearchParams(
         Object.entries(q).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])),
       )}`),

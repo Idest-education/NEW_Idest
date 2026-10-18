@@ -19,7 +19,7 @@ const toQuestion = ({ _count, ...q }: Row) => ({ ...q, timesSeen: _count.submiss
 export class QuestionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(opts: { taskType?: TaskType; q?: string; page?: number; limit?: number }) {
+  async list(opts: { taskType?: TaskType; q?: string; sort?: 'popular' | 'new'; page?: number; limit?: number }) {
     const page = opts.page ?? 1;
     const take = Math.min(opts.limit ?? 20, 100);
     const where: Prisma.QuestionWhereInput = {
@@ -31,8 +31,11 @@ export class QuestionsService {
       this.prisma.question.count({ where }),
       this.prisma.question.findMany({
         where,
-        // Most-answered first: the questions people actually meet.
-        orderBy: [{ submissions: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'asc' }],
+        // Popular: most-answered first, the questions people actually meet.
+        orderBy:
+          opts.sort === 'new'
+            ? [{ createdAt: 'desc' }, { id: 'asc' }]
+            : [{ submissions: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'asc' }],
         skip: (page - 1) * take,
         take,
         select: PUBLIC_FIELDS,

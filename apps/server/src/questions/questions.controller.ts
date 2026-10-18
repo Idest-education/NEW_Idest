@@ -13,7 +13,7 @@ export class QuestionsController {
 
   @Get()
   @Public()
-  @ApiOperation({ summary: 'The public question bank, most-answered first' })
+  @ApiOperation({ summary: 'The public question bank, most-answered or newest first' })
   list(@Query() query: ListQuestionsDto) {
     return this.questions.list(query);
   }
