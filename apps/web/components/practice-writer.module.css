@@ -1,0 +1,85 @@
+.page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px 64px;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+/* Back, task and timer stay in view while writing. */
+.bar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-18);
+  font-weight: 800;
+}
+
+/* Question beside the answer on wide screens, like the exam; stacked on phones. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.question {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 861px) {
+  .question {
+    position: sticky;
+    top: 72px;
+  }
+}
+
+.prompt {
+  white-space: pre-line;
+  line-height: 1.6;
+}
+
+.chart {
+  max-width: 100%;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+}
+
+.answer {
+  display: grid;
+  gap: 10px;
+}
+
+.textarea {
+  min-height: 55dvh;
+  font-size: var(--fs-16);
+  line-height: 1.7;
+}

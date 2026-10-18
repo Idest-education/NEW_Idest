@@ -86,8 +86,10 @@ export function BatchDetail({ id, uploadFailed }: { id: string; uploadFailed: bo
       ? t.readingFiles(reading)
       : p.working > 0
         ? t.grading(p.done, p.total)
-        : p.total > 0
-          ? t.allGraded(p.total)
+        : p.failed > 0
+          ? t.someFailed(p.total - p.failed, p.failed)
+          : p.total > 0
+            ? t.allGraded(p.total)
           : t.noEssays;
 
   return (

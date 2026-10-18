@@ -70,7 +70,7 @@ export function Assessment({
               {note?.comment && <p className={styles.criterionComment}>{note.comment}</p>}
               {(note?.reasoning || !!note?.evidence?.length) && (
                 <details className={styles.why}>
-                  <summary>{t.whyBand}</summary>
+                  <summary>{grader ? t.whyScore : t.whyBand}</summary>
                   {note.evidence?.map((q, j) => (
                     <blockquote key={j} className={styles.quote}>
                       {q}

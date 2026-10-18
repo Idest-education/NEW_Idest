@@ -96,6 +96,28 @@ export function GraderEditor({ grader }: { grader?: Grader }) {
           </label>
           <textarea id="grader-brief" className="textarea" rows={6} value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={4000} placeholder={t.briefPlaceholder} />
         </div>
+        {!grader && (
+          <div className="stack" style={{ gap: 6 }}>
+            <p className="hint">{t.examplesTitle}</p>
+            <div className="row">
+              {t.examples.map((ex) => (
+                <button
+                  key={ex.label}
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setName(ex.name);
+                    setLevel(ex.level);
+                    setScaleMax(ex.scaleMax);
+                    setBrief(ex.brief);
+                  }}
+                >
+                  <Icon name="lightbulb" /> {ex.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <button className="btn btn-primary" disabled={working} style={{ justifySelf: "start" }}>
           <Icon name="auto_awesome" /> {d ? t.rebuild : t.build}
         </button>

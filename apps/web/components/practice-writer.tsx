@@ -12,7 +12,7 @@ import { noPaste } from "./no-paste";
 import { useAccount, Notice } from "./session";
 import { useToast } from "./toast";
 import { captchaMessage, useTurnstile } from "./turnstile";
-import styles from "./composer.module.css";
+import styles from "./practice-writer.module.css";
 
 // Same limits as the composer: the server treats 20 words or fewer as abuse.
 const MIN_WORDS = 21;
@@ -96,73 +96,72 @@ export function PracticeWriter({ id }: { id: string }) {
   }
 
   return (
-    <div className="page page-narrow">
-      <Link href="/practice" className="btn btn-ghost btn-sm" style={{ justifySelf: "start" }}>
-        <Icon name="arrow_back" /> {t.back}
-      </Link>
-
-      <form className={styles.card} onSubmit={submit} noValidate>
-        <div className={styles.head} style={{ justifyContent: "space-between" }}>
+    <div className={styles.page}>
+      <form onSubmit={submit} noValidate className={styles.form}>
+        <div className={styles.bar}>
+          <Link href="/practice" className="btn btn-ghost btn-sm">
+            <Icon name="arrow_back" /> {t.back}
+          </Link>
           <span className="chip chip-accent">
             {taskLabel(q.taskType)} · {MINUTES[q.taskType]} min
           </span>
-          <span className="row">
-            {timerOn && (
-              <span className={`num ${left <= 0 ? "tone-low" : ""}`} role="timer" style={{ fontWeight: 700 }}>
-                <Icon name="timer" /> {clock(left)}
-              </span>
-            )}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTimerOn((on) => !on)}>
-              {timerOn ? t.timerOff : t.timerOn}
-            </button>
-          </span>
-        </div>
-
-        <p style={{ padding: "4px 8px", whiteSpace: "pre-line" }}>{q.promptText}</p>
-        {q.imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary chart of any size
-          <img src={q.imageUrl} alt={m.common.chartAlt} style={{ maxHeight: 360, objectFit: "contain", margin: "0 auto" }} />
-        )}
-
-        <label className="sr-only" htmlFor="essay">
-          {t.essayLabel}
-        </label>
-        <textarea
-          id="essay"
-          className={`${styles.bare} ${styles.essay}`}
-          placeholder={t.essayPlaceholder}
-          value={essay}
-          onChange={(e) => write(e.target.value)}
-          {...noPaste(() => toast(t.noPaste))}
-          spellCheck={false}
-          autoCorrect="off"
-          autoComplete="off"
-          rows={14}
-        />
-
-        {timerOn && endsAt && left <= 0 && (
-          <p className="alert alert-mark" role="status" style={{ margin: 4 }}>
-            <Icon name="hourglass_top" /> <span>{t.timeUp}</span>
-          </p>
-        )}
-
-        <div className={styles.foot}>
           <span className={styles.spacer} />
-          <span className={`${styles.count} num ${essay && (words < MIN_WORDS || words > MAX_WORDS) ? styles.countBad : ""}`}>
-            {c.wordCount(words, MAX_WORDS)}
-          </span>
-          <button type="submit" className={`btn btn-primary ${styles.send}`} disabled={busy}>
-            {busy ? <Icon name="progress_activity" className={styles.spin} /> : <Icon name="arrow_upward" />}
-            {busy ? m.common.sending : c.grade}
+          {timerOn && (
+            <span className={`${styles.timer} num ${left <= 0 ? "tone-low" : ""}`} role="timer">
+              <Icon name="timer" /> {clock(left)}
+            </span>
+          )}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTimerOn((on) => !on)}>
+            {timerOn ? t.timerOff : t.timerOn}
           </button>
         </div>
 
-        {error && (
-          <p className="alert alert-danger" role="alert" style={{ margin: 4 }}>
-            <Icon name="error" /> <span>{error}</span>
-          </p>
-        )}
-        {check.widget}
+        <div className={styles.split}>
+          <section className={`card ${styles.question}`}>
+            <p className={styles.prompt}>{q.promptText}</p>
+            {q.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- Cloudinary chart of any size
+              <img src={q.imageUrl} alt={m.common.chartAlt} className={styles.chart} />
+            )}
+          </section>
+
+          <section className={styles.answer}>
+            <label className="sr-only" htmlFor="essay">
+              {t.essayLabel}
+            </label>
+            <textarea
+              id="essay"
+              className={`textarea ${styles.textarea}`}
+              placeholder={t.essayPlaceholder}
+              value={essay}
+              onChange={(e) => write(e.target.value)}
+              {...noPaste(() => toast(t.noPaste))}
+              spellCheck={false}
+              autoCorrect="off"
+              autoComplete="off"
+            />
+            {timerOn && endsAt && left <= 0 && (
+              <p className="alert alert-mark" role="status">
+                <Icon name="hourglass_top" /> <span>{t.timeUp}</span>
+              </p>
+            )}
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <span className={`hint num ${essay && (words < MIN_WORDS || words > MAX_WORDS) ? "tone-low" : ""}`}>
+                {c.wordCount(words, MAX_WORDS)}
+              </span>
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {busy ? <Icon name="progress_activity" /> : <Icon name="arrow_upward" />}
+                {busy ? m.common.sending : c.grade}
+              </button>
+            </div>
+            {error && (
+              <p className="alert alert-danger" role="alert">
+                <Icon name="error" /> <span>{error}</span>
+              </p>
+            )}
+            {check.widget}
+          </section>
+        </div>
       </form>
     </div>
   );

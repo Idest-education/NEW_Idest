@@ -86,6 +86,7 @@ export function ProgressView() {
           <section className="card stack">
             <h2 className={styles.h2}>{t.overall}</h2>
             <Chart points={points} pick={(p) => p.scores.overall} height={200} label={t.chartLabel} />
+            {points.length < 2 && <p className="hint">{t.needMore}</p>}
           </section>
 
           <section className="card stack">

@@ -15,6 +15,7 @@ import Image from "next/image";
 import welcomeIo from "../public/illustrations/welcome-io.webp";
 import { Logo } from "./logo";
 import { Menu } from "./menu";
+import { PageHelp } from "./page-help";
 import { isTeacher, useAccount } from "./session";
 import styles from "./shell.module.css";
 
@@ -75,6 +76,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
         <main id="main" className={styles.content} tabIndex={-1}>
           {children}
+          <PageHelp floating />
         </main>
       </div>
     </div>

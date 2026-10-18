@@ -18,7 +18,7 @@ export function GraderPicker({ value, onChange }: { value: string; onChange: (gr
   return (
     <label className={styles.picker}>
       <Icon name="tune" />
-      <span className="sr-only">{t.choose}</span>
+      <span className={styles.label}>{t.choose}</span>
       <select
         className={styles.select}
         value={value}

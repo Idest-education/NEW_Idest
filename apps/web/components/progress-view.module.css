@@ -96,3 +96,10 @@
   font-size: var(--fs-18);
   font-weight: 700;
 }
+
+/* The chart scales down on phones; keep its labels readable. */
+@media (max-width: 560px) {
+  .axis {
+    font-size: 22px;
+  }
+}

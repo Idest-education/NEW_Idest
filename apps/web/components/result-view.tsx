@@ -162,7 +162,7 @@ export function ResultView({ id }: { id: string }) {
             )}
           </div>
 
-          {data.result && <Chat id={id} />}
+          {data.result && <Chat id={id} custom={data.grader !== null} />}
         </div>
       </article>
     </div>

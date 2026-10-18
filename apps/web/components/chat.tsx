@@ -13,7 +13,8 @@ import styles from "./chat.module.css";
 const MAX_CHARS = 1000;
 
 /** Follow-up questions about a graded essay. Hidden from anyone but the essay's owner. */
-export function Chat({ id }: { id: string }) {
+/** `custom`: scored by a teacher's own grader, so IELTS criterion names would mislead. */
+export function Chat({ id, custom }: { id: string; custom?: boolean }) {
   const api = useApi();
   const { signedIn } = useAccount();
   const m = useT();
@@ -84,7 +85,7 @@ export function Chat({ id }: { id: string }) {
             className="textarea"
             rows={2}
             maxLength={MAX_CHARS}
-            placeholder={t.placeholder}
+            placeholder={custom ? t.placeholderCustom : t.placeholder}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => {

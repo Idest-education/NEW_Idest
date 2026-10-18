@@ -370,7 +370,7 @@ function Workspace({
               <>
                 <Icon name="arrow_upward" className={styles.arrow} />
                 <div>
-                  <span className="hint">{finalized ? t.final : t.yourBand}</span>
+                  <span className="hint">{finalized ? t.final : submission.grader ? t.yourScore : t.yourBand}</span>
                   <p className={`${styles.mainBand} num`} aria-live="polite">
                     {band(overall)}
                   </p>

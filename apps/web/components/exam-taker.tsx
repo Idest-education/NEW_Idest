@@ -18,6 +18,7 @@ import { Icon } from "./icon";
 import { Io } from "./io";
 import { Logo } from "./logo";
 import { noPaste } from "./no-paste";
+import { PageHelp } from "./page-help";
 import { captchaMessage, useTurnstile } from "./turnstile";
 import styles from "./exam-taker.module.css";
 
@@ -139,7 +140,10 @@ function Intro({
 
   return (
     <div className={styles.intro}>
-      <Logo />
+      <div className="row" style={{ justifyContent: "space-between", width: "100%", maxWidth: 560 }}>
+        <Logo />
+        <PageHelp topic="examTaker" />
+      </div>
       <form className="card stack" onSubmit={start}>
         <p className="hint">{t.from(preview.teacher)}</p>
         <h1 className={styles.title}>{preview.title}</h1>
@@ -324,6 +328,7 @@ function Writing({ attempt, onDone }: { attempt: ExamAttempt; onDone: (a: ExamAt
         <span className={styles.barTitle}>
           <strong>{attempt.title}</strong> · {attempt.takerName}
         </span>
+        <PageHelp topic="examTaker" />
         <span className={`chip ${flags ? "chip-danger" : ""}`} role="status">
           <Icon name="flag" /> {t.flags(flags, attempt.violationLimit)}
         </span>
