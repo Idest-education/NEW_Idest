@@ -1,3 +1,4 @@
+import json
 import math
 from typing import List, Literal, Optional
 
@@ -12,7 +13,8 @@ class CriterionAssessment(BaseModel):
     # commits to a band, so the band follows from the evidence, not the reverse.
     evidence: List[str]
     reasoning: str
-    band: float = Field(ge=0, le=9)
+    # 9 for IELTS; a custom grader may use 0-10. to_result checks the grader's own top.
+    band: float = Field(ge=0, le=10)
     comment: str
 
     @field_validator("band")
@@ -55,8 +57,13 @@ def to_result(parsed: dict, essay_text: str) -> tuple[dict, dict]:
     retry layer treats like malformed JSON. Sentence comments quoting text that
     is not in the essay are dropped rather than shown as if the student wrote it.
     """
+    from grader import scale_max
+
     result = IELTSScoringResult.model_validate(parsed)
     assessments = {key: getattr(result, key) for key in CRITERIA}
+    top = scale_max()
+    if any(a.band > top for a in assessments.values()):
+        raise json.JSONDecodeError(f"band above {top}", "", 0)
     scores = {key: a.band for key, a in assessments.items()}
     scores["overall"] = overall_band(list(scores.values()))
     feedback = {

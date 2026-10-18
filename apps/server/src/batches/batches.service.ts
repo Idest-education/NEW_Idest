@@ -7,6 +7,7 @@ import {
   type Prisma,
   type User,
 } from '@prisma/client';
+import { GRADER_LABEL, GradersService, graderLabel } from '../graders/graders.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { CloudinaryService } from '../cloudinary/cloudinary.service.js';
@@ -30,6 +31,7 @@ export class BatchesService {
     private readonly cloudinary: CloudinaryService,
     private readonly rabbitmq: RabbitMQService,
     private readonly intake: IntakeService,
+    private readonly graders: GradersService,
   ) {}
 
   /** Admins may open any batch; a teacher only their own. */
@@ -44,6 +46,7 @@ export class BatchesService {
   }
 
   async create(user: User, dto: CreateBatchDto, chart?: Express.Multer.File) {
+    const graderVersionId = dto.graderId ? await this.graders.latestVersionId(user, dto.graderId) : null;
     const image = chart ? await this.cloudinary.uploadImage(chart.buffer, `idest/batches/${user.id}`) : null;
     const batch = await this.prisma.gradingBatch.create({
       data: {
@@ -53,6 +56,7 @@ export class BatchesService {
         taskPrompt: dto.taskPrompt.trim(),
         taskImageUrl: image?.secure_url ?? null,
         taskImagePublicId: image?.public_id ?? null,
+        graderVersionId,
       },
     });
     await this.audit.logEvent({ actorId: user.id, eventType: 'batch.created', entityType: 'grading_batch', entityId: batch.id });
@@ -104,8 +108,13 @@ export class BatchesService {
   }
 
   async detail(user: User, id: string) {
-    const batch = await this.prisma.gradingBatch.findFirst({ where: this.scope(user, id), omit: { taskImagePublicId: true } });
-    if (!batch) throw new NotFoundException({ error: 'not_found' });
+    const found = await this.prisma.gradingBatch.findFirst({
+      where: this.scope(user, id),
+      omit: { taskImagePublicId: true },
+      include: { graderVersion: GRADER_LABEL },
+    });
+    if (!found) throw new NotFoundException({ error: 'not_found' });
+    const { graderVersion, ...batch } = found;
     const [files, items] = await Promise.all([
       this.prisma.intakeFile.findMany({
         where: { batchId: id },
@@ -135,6 +144,7 @@ export class BatchesService {
     ]);
     return {
       ...batch,
+      grader: graderLabel(graderVersion),
       files,
       items: items.map(({ scoringResults, publishedResults, sourceRef, ...item }) => ({
         ...item,
@@ -172,7 +182,11 @@ export class BatchesService {
         },
       }),
     ]);
+    const grader = batch.graderVersionId
+      ? graderLabel(await this.prisma.graderVersion.findUnique({ where: { id: batch.graderVersionId }, ...GRADER_LABEL }))
+      : null;
     const buffer = await buildBatchWorkbook(
+      grader,
       files,
       items.map(({ scoringResults, publishedResults, ...item }) => {
         const pick = publishedResults[0]

@@ -30,6 +30,11 @@ export class GradeEssayDto {
   @IsUUID()
   questionId?: string;
 
+  @ApiPropertyOptional({ description: "One of the signed-in teacher's custom graders; omitted means IELTS" })
+  @IsOptional()
+  @IsUUID()
+  graderId?: string;
+
   @ApiPropertyOptional({ description: 'The photo transcription this text came from, if any' })
   @IsOptional()
   @IsUUID()

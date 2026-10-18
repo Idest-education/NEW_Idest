@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { ConfigService } from '@nestjs/config';
 import amqp, { type ChannelModel, type Channel } from 'amqplib';
 import type { Submission } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 export interface ScoringJobPayload {
   submissionId: string;
@@ -17,6 +18,18 @@ export interface ScoringJobPayload {
   essayText: string;
   wordCount: number;
   submittedAt: string;
+  /** Custom grader version; publishScoringJob turns it into `grader`. Null means IELTS. */
+  graderVersionId: string | null;
+  grader?: ScoringGrader;
+}
+
+/** What the scoring worker needs of a custom grader. */
+export interface ScoringGrader {
+  versionId: string;
+  name: string;
+  scaleMax: number;
+  systemPrompt: string;
+  criteria: { key: string; name: string; description: string }[];
 }
 
 /** The queue payload for a submission, read from its own task snapshot. */
@@ -34,6 +47,7 @@ export function scoringJobFor(
     | 'essayText'
     | 'wordCount'
     | 'submittedAt'
+    | 'graderVersionId'
   >,
 ): ScoringJobPayload {
   return {
@@ -48,6 +62,7 @@ export function scoringJobFor(
     essayText: s.essayText,
     wordCount: s.wordCount,
     submittedAt: s.submittedAt.toISOString(),
+    graderVersionId: s.graderVersionId,
   };
 }
 
@@ -92,6 +107,26 @@ export interface ChatJobPayload {
   question: string;
 }
 
+export interface GraderJobPayload {
+  draftId: string;
+  name: string;
+  level: string;
+  scaleMax: number;
+  brief: string;
+  /** The teacher's answers to the first round's questions; set on the final round. */
+  answers: { question: string; answer: string }[] | null;
+  /** True on the answered round: the AI must produce a grader and may not ask again. */
+  final: boolean;
+}
+
+export interface GraderResultMessage {
+  draftId: string;
+  status: 'questions' | 'ready' | 'failed';
+  questions?: string[];
+  grader?: { systemPrompt: string; criteria: { key: string; name: string; description: string }[] };
+  error?: string;
+}
+
 export interface ChatResultMessage {
   turnId: string;
   status: 'answered' | 'failed';
@@ -130,8 +165,13 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
   private readonly extractionResultQueueName = 'ai_extraction_results_queue';
   private readonly chatQueueName = 'ai_chat_queue';
   private readonly chatResultQueueName = 'ai_chat_results_queue';
+  private readonly graderQueueName = 'ai_grader_queue';
+  private readonly graderResultQueueName = 'ai_grader_results_queue';
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async onModuleInit() {
     const url = this.configService.get<string>('RABBITMQ_URL', 'amqp://localhost:5672');
@@ -157,6 +197,8 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
       await ch.assertQueue(this.extractionResultQueueName, { durable: true });
       await ch.assertQueue(this.chatQueueName, { durable: true });
       await ch.assertQueue(this.chatResultQueueName, { durable: true });
+      await ch.assertQueue(this.graderQueueName, { durable: true });
+      await ch.assertQueue(this.graderResultQueueName, { durable: true });
       this.isConnected = true;
       this.logger.log(`Connected to RabbitMQ at ${redactAmqpUrl(url)}`);
     } catch (err) {
@@ -191,7 +233,34 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
   }
 
   async publishScoringJob(payload: ScoringJobPayload): Promise<boolean> {
+    if (payload.graderVersionId) {
+      // Every caller builds jobs from a submission row; the grader is read here, in one place.
+      const v = await this.prisma.graderVersion.findUnique({
+        where: { id: payload.graderVersionId },
+        include: { grader: { select: { name: true } } },
+      });
+      // A job without its grader would be scored as IELTS and filed under the wrong grader (rule 6).
+      if (!v) return false;
+      payload = {
+        ...payload,
+        grader: {
+          versionId: v.id,
+          name: v.grader.name,
+          scaleMax: v.scaleMax,
+          systemPrompt: v.systemPrompt,
+          criteria: v.criteria as unknown as ScoringGrader['criteria'],
+        },
+      };
+    }
     return this.publish(this.queueName, payload, `scoring job for submission ${payload.submissionId}`);
+  }
+
+  async publishGraderJob(payload: GraderJobPayload): Promise<boolean> {
+    return this.publish(this.graderQueueName, payload, `grader draft ${payload.draftId}`);
+  }
+
+  async consumeGraderResults(handler: (message: GraderResultMessage) => Promise<void>) {
+    await this.consume(this.graderResultQueueName, handler);
   }
 
   async publishExtractionJob(payload: ExtractionJobPayload): Promise<boolean> {

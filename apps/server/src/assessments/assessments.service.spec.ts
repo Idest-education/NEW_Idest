@@ -178,6 +178,41 @@ describe('AssessmentPersistenceService.createTeacherRevision', () => {
   });
 });
 
+describe('AssessmentPersistenceService.createTeacherRevision score range', () => {
+  function service(graderVersion: { scaleMax: number } | null) {
+    const prisma = makePrisma() as unknown as PrismaService & Record<string, any>;
+    prisma.user = { findUnique: vi.fn().mockResolvedValue({ id: 'teacher-1', role: Role.teacher }) };
+    prisma.submission = {
+      findUnique: vi.fn().mockResolvedValue({
+        id: SUBMISSION_ID,
+        ownerId: 'teacher-1',
+        source: 'public',
+        status: SubmissionStatus.scored,
+        graderVersion,
+      }),
+    };
+    prisma.scoreRevision = { findMany: vi.fn().mockResolvedValue([]) };
+    prisma.$transaction = vi.fn().mockImplementation(async (fn: (t: unknown) => unknown) =>
+      fn({
+        scoreRevision: { create: vi.fn().mockResolvedValue({ id: 'rev-1', revisionNumber: 1 }) },
+        submission: { update: vi.fn() },
+        auditEvent: { create: vi.fn() },
+      }),
+    );
+    const reasons = { promptState: vi.fn().mockResolvedValue({}) };
+    return new AssessmentPersistenceService(prisma, makeAudit(), makeRabbitmq(), reasons as never);
+  }
+  const ten = { finalScores: { overall: 10, task_response: 10 }, finalFeedback: {} };
+
+  it('accepts a 10 on a 0-10 custom grader', async () => {
+    await expect(service({ scaleMax: 10 }).createTeacherRevision('teacher-1', SUBMISSION_ID, ten)).resolves.toBeDefined();
+  });
+
+  it('refuses a 10 on IELTS', async () => {
+    await expect(service(null).createTeacherRevision('teacher-1', SUBMISSION_ID, ten)).rejects.toThrow(/0.0 and 9.0/);
+  });
+});
+
 describe('AssessmentPersistenceService late AI results', () => {
   let prisma: ReturnType<typeof makePrisma>;
   let service: AssessmentPersistenceService;

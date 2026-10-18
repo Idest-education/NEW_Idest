@@ -1,3 +1,4 @@
+import { GRADER_LABEL, graderLabel } from '../graders/graders.service.js';
 import {
   ConflictException,
   Injectable,
@@ -205,6 +206,7 @@ export class SubmissionsService {
         scoreRevisions: { orderBy: { revisionNumber: 'desc' } },
         publishedResults: { where: { unpublishedAt: null }, orderBy: { publishedAt: 'desc' } },
         redoRequests: { where: { status: RedoStatus.open }, orderBy: { createdAt: 'desc' }, take: 1 },
+        graderVersion: GRADER_LABEL,
       },
     });
     if (!submission) {
@@ -264,7 +266,8 @@ export class SubmissionsService {
       throw new ForbiddenException('You do not own the assignment for this submission');
     }
 
-    return { ...submission, openRedoRequest };
+    const { graderVersion, ...rest } = submission;
+    return { ...rest, openRedoRequest, grader: graderLabel(graderVersion) };
   }
 
   async getSubmissionsByAssignment(assignmentId: string, userId: string, role: string) {

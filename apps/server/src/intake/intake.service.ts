@@ -185,6 +185,7 @@ export class IntakeService implements OnModuleInit {
               taskImageUrl: taskType === batch.taskType ? batch.taskImageUrl : null,
               essayText: essay.essayText,
               wordCount,
+              graderVersionId: batch.graderVersionId,
               status: abuse ? SubmissionStatus.abuse : SubmissionStatus.submitted,
               abuseReason: abuse ? abuse.reasons.join(',') : null,
               abuseDetails: abuse ? (abuse.details as Prisma.InputJsonValue) : undefined,

@@ -12,6 +12,7 @@ often and how far the second reading moves a band.
 
 import logging
 
+from grader import GRADER
 from prompt import REVISE_OUTSIDE
 
 logger = logging.getLogger(__name__)
@@ -32,7 +33,8 @@ class RevisingScorer:
         self, task_prompt: str, task_type: str, essay_text: str, task_image_url: str | None = None
     ) -> dict:
         draft = await self.inner.score_essay(task_prompt, task_type, essay_text, task_image_url)
-        if not needs_revision(draft["scores"]["overall"]):
+        # The boundary check is written for IELTS bands; custom graders get one reading.
+        if GRADER.get() or not needs_revision(draft["scores"]["overall"]):
             return {**draft, "processing_metadata": {**draft["processing_metadata"], "revised": False}}
 
         logger.info(f"Draft overall {draft['scores']['overall']} is outside {REVISE_OUTSIDE}; revising")

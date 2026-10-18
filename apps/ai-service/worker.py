@@ -9,6 +9,7 @@ from config import (
     RETRY_BASE_SECONDS,
     RETRY_MAX_SECONDS,
 )
+from grader import GRADER
 from providers.rotating import PIN_KEY
 from retry import next_delay
 from scorer import build_scorer
@@ -109,12 +110,18 @@ class ScoringWorker:
         logger.info(f"Processing AI scoring for submission {submission_id}")
 
         pin = PIN_KEY.set(data.get("batchId"))
+        grader = GRADER.set(data.get("grader"))
         try:
             result = await self.score_with_retries(
                 submission_id, task_prompt, task_type, essay_text, task_image_url
             )
+            descriptor = result.get("model_descriptor") or self.scorer.descriptor()
         finally:
+            GRADER.reset(grader)
             PIN_KEY.reset(pin)
+        if data.get("grader"):
+            # ai_model_versions is unique on (name, version): each grader version needs its own row (rule 3).
+            descriptor = {**descriptor, "modelVersion": f"{descriptor['modelVersion']}+grader.{data['grader']['versionId']}"}
 
         result_payload = {
             "submissionId": submission_id,
@@ -128,7 +135,7 @@ class ScoringWorker:
             # one worker, asking the scorer afterwards can name the wrong one, so
             # the descriptor the provider attached wins. Failures carry none, and
             # fall back to whichever grader the scorer says ran last.
-            "modelDescriptor": result.get("model_descriptor") or self.scorer.descriptor(),
+            "modelDescriptor": descriptor,
         }
 
         # Publish result to result queue

@@ -35,6 +35,7 @@ function setup(limit = '10') {
   const audit = { logEvent: vi.fn() };
   const cloudinary = { uploadImage: vi.fn() };
   const config = { get: vi.fn((k: string) => (k === 'PUBLIC_DAILY_LIMIT' ? limit : undefined)) };
+  const graders = { latestVersionId: vi.fn().mockResolvedValue('gv-1') };
   const service = new GradingService(
     prisma as never,
     audit as never,
@@ -42,8 +43,9 @@ function setup(limit = '10') {
     cloudinary as never,
     config as never,
     { create: vi.fn() } as never,
+    graders as never,
   );
-  return { prisma, rabbitmq, service };
+  return { prisma, rabbitmq, service, graders };
 }
 
 describe('GradingService.grade', () => {
@@ -164,6 +166,13 @@ describe('GradingService.grade', () => {
     t.prisma.question.findFirst.mockResolvedValue(null);
     await expect(t.service.grade(ANON, { ...DTO, questionId: 'q-x' })).rejects.toBeInstanceOf(BadRequestException);
     expect(t.prisma.submission.create).not.toHaveBeenCalled();
+  });
+
+  it("scores with the teacher's custom grader when one is picked", async () => {
+    await t.service.grade(TEACHER, { ...DTO, graderId: 'g-1' });
+    expect(t.graders.latestVersionId).toHaveBeenCalledWith(TEACHER.user, 'g-1');
+    expect(t.prisma.submission.create.mock.calls[0][0].data.graderVersionId).toBe('gv-1');
+    expect(t.rabbitmq.publishScoringJob).toHaveBeenCalledWith(expect.objectContaining({ graderVersionId: 'gv-1' }));
   });
 
   it('keeps the essay as submitted when the queue is down', async () => {

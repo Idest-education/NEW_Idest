@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IntakeKind, Prisma, Role, ScorerType, SubmissionSource, SubmissionStatus, type User } from '@prisma/client';
+import { GRADER_LABEL, GradersService, graderLabel } from '../graders/graders.service.js';
 import { attachQuestion } from '../questions/question-bank.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -55,6 +56,7 @@ export class GradingService {
     private readonly cloudinary: CloudinaryService,
     private readonly config: ConfigService,
     private readonly intake: IntakeService,
+    private readonly graders: GradersService,
   ) {}
 
   ownerOf(caller: Caller): string | null {
@@ -127,6 +129,7 @@ export class GradingService {
       ? await this.prisma.question.findFirst({ where: { id: dto.questionId, hiddenAt: null } })
       : null;
     if (dto.questionId && !question) throw new BadRequestException({ error: 'invalid_question' });
+    const graderVersionId = dto.graderId ? await this.graders.latestVersionId(caller.user, dto.graderId) : null;
     const taskType = question?.taskType ?? dto.taskType;
     const taskPrompt = question?.promptText ?? dto.taskPrompt.trim();
 
@@ -158,6 +161,7 @@ export class GradingService {
           taskImageUrl: question ? question.imageUrl : (image?.secure_url ?? null),
           essayText: dto.essayText,
           wordCount,
+          graderVersionId,
           idempotencyKey: dto.idempotencyKey ?? null,
         },
       });
@@ -258,6 +262,7 @@ export class GradingService {
           take: 1,
         },
         publishedResults: { where: { unpublishedAt: null }, orderBy: { publishedAt: 'desc' }, take: 1 },
+        graderVersion: GRADER_LABEL,
       },
     });
     if (!s) throw new NotFoundException({ error: 'not_found' });
@@ -274,6 +279,7 @@ export class GradingService {
       essayText: s.essayText,
       wordCount: s.wordCount,
       submittedAt: s.submittedAt,
+      grader: graderLabel(s.graderVersion),
       result: published
         ? { by: 'teacher' as const, scores: published.finalScores, feedback: shown(published.finalFeedback) }
         : ai

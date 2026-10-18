@@ -255,6 +255,16 @@ def prompts_for(
     task_prompt: str, task_type: str, essay_text: str, review_of: dict | None = None
 ) -> tuple[str, str]:
     """The system and user prompt for a first grading, or for revising a draft."""
+    from grader import GRADER, custom_system_prompt
+
+    grader = GRADER.get()
+    if grader:
+        # IELTS word minimums mean nothing at other levels; the count is still a fact worth giving.
+        words = len(essay_text.split())
+        return custom_system_prompt(grader), (
+            f"Task Type: {task_type}\nPrompt: {task_prompt}\nWord count: {words}\n"
+            f"Writing:\n<<<STUDENT_ESSAY>>>\n{essay_text}\n<<<END_STUDENT_ESSAY>>>"
+        )
     user = build_user_prompt(task_prompt, task_type, essay_text)
     if review_of is None:
         return IELTS_SYSTEM_PROMPT, user

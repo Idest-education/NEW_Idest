@@ -1,5 +1,5 @@
-import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TaskType } from '@prisma/client';
 
 export class CreateBatchDto {
@@ -18,4 +18,9 @@ export class CreateBatchDto {
   @IsNotEmpty()
   @MaxLength(4_000)
   taskPrompt!: string;
+
+  @ApiPropertyOptional({ description: "One of the teacher's custom graders; omitted means IELTS" })
+  @IsOptional()
+  @IsUUID()
+  graderId?: string;
 }

@@ -9,6 +9,8 @@ SERVICE_MODULES = (
     "main.py",
     "worker.py",
     "chat.py",
+    "grader.py",
+    "grader_builder.py",
     "scorer.py",
     "schemas.py",
     "config.py",

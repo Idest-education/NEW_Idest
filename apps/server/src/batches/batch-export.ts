@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import type { GraderLabel } from '../graders/graders.service.js';
 
 export interface ExportFile {
   id: string;
@@ -18,25 +19,33 @@ export interface ExportItem {
   final: boolean;
 }
 
-const SCORE_COLUMNS: [string, (i: ExportItem) => string | number | null][] = [
-  ['Overall', (i) => i.scores?.overall ?? null],
-  ['Task Response', (i) => i.scores?.task_response ?? null],
-  ['Coherence & Cohesion', (i) => i.scores?.coherence_cohesion ?? null],
-  ['Lexical Resource', (i) => i.scores?.lexical_resource ?? null],
-  ['Grammatical Range & Accuracy', (i) => i.scores?.grammatical_range_accuracy ?? null],
-  ['Feedback', (i) => i.summary],
-  ['Grading status', (i) => (i.scores ? (i.final ? 'Teacher final' : 'AI draft') : `Not graded (${i.status})`)],
+const IELTS_CRITERIA = [
+  { key: 'task_response', name: 'Task Response' },
+  { key: 'coherence_cohesion', name: 'Coherence & Cohesion' },
+  { key: 'lexical_resource', name: 'Lexical Resource' },
+  { key: 'grammatical_range_accuracy', name: 'Grammatical Range & Accuracy' },
 ];
 
-function scoreCells(item: ExportItem): (string | number | null)[] {
-  return SCORE_COLUMNS.map(([, read]) => read(item));
+type Column = [string, (i: ExportItem) => string | number | null];
+
+/** Score columns, named after the batch's custom grader when it has one. */
+export function scoreColumns(grader: GraderLabel | null): Column[] {
+  const outOf = grader ? ` (/${grader.scaleMax})` : '';
+  return [
+    [`Overall${outOf}`, (i) => i.scores?.overall ?? null],
+    ...(grader?.criteria ?? IELTS_CRITERIA).map(({ key, name }): Column => [`${name}${outOf}`, (i) => i.scores?.[key] ?? null]),
+    ['Feedback', (i) => i.summary],
+    ['Grading status', (i) => (i.scores ? (i.final ? 'Teacher final' : 'AI draft') : `Not graded (${i.status})`)],
+  ];
 }
 
 /**
  * The teacher's own spreadsheet with score columns appended to the essays'
  * rows, when the whole batch came from one .xlsx; otherwise a plain results sheet.
  */
-export async function buildBatchWorkbook(files: ExportFile[], items: ExportItem[]): Promise<Buffer> {
+export async function buildBatchWorkbook(grader: GraderLabel | null, files: ExportFile[], items: ExportItem[]): Promise<Buffer> {
+  const columns = scoreColumns(grader);
+  const scoreCells = (item: ExportItem) => columns.map(([, read]) => read(item));
   const workbook = new ExcelJS.Workbook();
   const only = files.length === 1 ? files[0] : null;
   const mapping = (only?.extraction as { mapping?: { sheet: string; header_row: number } } | null)?.mapping;
@@ -47,7 +56,7 @@ export async function buildBatchWorkbook(files: ExportFile[], items: ExportItem[
     if (sheet) {
       const first = sheet.columnCount + 1;
       if (mapping.header_row >= 0) {
-        SCORE_COLUMNS.forEach(([title], k) => {
+        columns.forEach(([title], k) => {
           const cell = sheet.getRow(mapping.header_row + 1).getCell(first + k);
           cell.value = title;
           cell.font = { bold: true };
@@ -66,7 +75,7 @@ export async function buildBatchWorkbook(files: ExportFile[], items: ExportItem[
 
   const names = new Map(files.map((f) => [f.id, f.fileName]));
   const sheet = workbook.addWorksheet('Results');
-  sheet.addRow(['Student', 'File', 'Essay', ...SCORE_COLUMNS.map(([title]) => title)]).font = { bold: true };
+  sheet.addRow(['Student', 'File', 'Essay', ...columns.map(([title]) => title)]).font = { bold: true };
   for (const item of items) {
     const label = (item.sourceRef as { studentLabel?: string | null } | null)?.studentLabel ?? null;
     sheet.addRow([label, item.sourceFileId ? names.get(item.sourceFileId) ?? null : null, item.essayText, ...scoreCells(item)]);

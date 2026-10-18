@@ -18,22 +18,23 @@ import { PublishResultDto } from './dto/publish-result.dto.js';
 import { UnpublishResultDto } from './dto/unpublish-result.dto.js';
 import { SubmissionStatus, ScorerType, Role } from '@prisma/client';
 
-function isValidIeltsBand(score: any): boolean {
+/** A band in half steps from 0 to `max`: 9 for IELTS, or a custom grader's top (9 or 10). */
+function isValidIeltsBand(score: any, max = 9): boolean {
   if (typeof score !== 'number' || isNaN(score)) return false;
-  if (score < 0 || score > 9) return false;
+  if (score < 0 || score > max) return false;
   return Math.round(score * 2) === score * 2;
 }
 
-function validateIeltsScores(scores: Record<string, any>) {
+function validateIeltsScores(scores: Record<string, any>, max = 9) {
   if (!scores || typeof scores !== 'object') {
     throw new BadRequestException('Scores must be a valid object');
   }
   for (const key of Object.keys(scores)) {
     const val = scores[key];
     if (typeof val === 'number') {
-      if (!isValidIeltsBand(val)) {
+      if (!isValidIeltsBand(val, max)) {
         throw new BadRequestException(
-          `Invalid score '${val}' for '${key}'. Score must be an IELTS band between 0.0 and 9.0 in increments of 0.5`,
+          `Invalid score '${val}' for '${key}'. Score must be between 0.0 and ${max}.0 in increments of 0.5`,
         );
       }
     }
@@ -225,7 +226,7 @@ export class AssessmentPersistenceService implements OnModuleInit {
 
     const submission = await this.prisma.submission.findUnique({
       where: { id: submissionId },
-      include: { assignment: true },
+      include: { assignment: true, graderVersion: { select: { scaleMax: true } } },
     });
     if (!submission) {
       throw new BadRequestException(`Orphaned revision rejected: submissionId ${submissionId} does not exist`);
@@ -253,7 +254,7 @@ export class AssessmentPersistenceService implements OnModuleInit {
     }
 
     // Validate IELTS score values
-    validateIeltsScores(dto.finalScores);
+    validateIeltsScores(dto.finalScores, submission.graderVersion?.scaleMax ?? 9);
 
     // Calculate changes if not provided. With no AI result to compare against,
     // every teacher-set criterion is recorded as a change from nothing.
@@ -323,7 +324,7 @@ export class AssessmentPersistenceService implements OnModuleInit {
 
     const submission = await this.prisma.submission.findUnique({
       where: { id: submissionId },
-      include: { assignment: true },
+      include: { assignment: true, graderVersion: { select: { scaleMax: true } } },
     });
     if (!submission) {
       throw new NotFoundException('Submission not found');
@@ -351,8 +352,9 @@ export class AssessmentPersistenceService implements OnModuleInit {
       if (scores[crit] === undefined || scores[crit] === null) {
         throw new BadRequestException(`Missing required criterion score '${crit}' in reviewed result`);
       }
-      if (!isValidIeltsBand(scores[crit])) {
-        throw new BadRequestException(`Invalid score '${scores[crit]}' for '${crit}'. Must be a valid IELTS band (0.0 - 9.0 in steps of 0.5)`);
+      const max = submission.graderVersion?.scaleMax ?? 9;
+      if (!isValidIeltsBand(scores[crit], max)) {
+        throw new BadRequestException(`Invalid score '${scores[crit]}' for '${crit}'. Must be between 0.0 and ${max}.0 in steps of 0.5`);
       }
     }
 
@@ -402,7 +404,7 @@ export class AssessmentPersistenceService implements OnModuleInit {
 
     const submission = await this.prisma.submission.findUnique({
       where: { id: submissionId },
-      include: { assignment: true },
+      include: { assignment: true, graderVersion: { select: { scaleMax: true } } },
     });
     if (!submission) {
       throw new NotFoundException('Submission not found');
@@ -447,7 +449,7 @@ export class AssessmentPersistenceService implements OnModuleInit {
   async getAssessmentHistory(submissionId: string, userId: string, role: string) {
     const submission = await this.prisma.submission.findUnique({
       where: { id: submissionId },
-      include: { assignment: true },
+      include: { assignment: true, graderVersion: { select: { scaleMax: true } } },
     });
     if (!submission) {
       throw new NotFoundException('Submission not found');

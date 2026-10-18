@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
-import { buildBatchWorkbook, type ExportItem } from './batch-export.js';
+import { buildBatchWorkbook, scoreColumns, type ExportItem } from './batch-export.js';
 
 const SCORES = {
   overall: 6.5,
@@ -42,6 +42,7 @@ describe('buildBatchWorkbook', () => {
 
     const out = await read(
       await buildBatchWorkbook(
+        null,
         [{ id: 'f1', kind: 'xlsx', fileName: 'class.xlsx', content, extraction: { mapping: { sheet: 'Essays', header_row: 1 } } }],
         [item(2, { final: true }), item(3, { scores: null, status: 'failed' })],
       ),
@@ -69,6 +70,7 @@ describe('buildBatchWorkbook', () => {
   it('writes a plain results sheet when the essays came from several files', async () => {
     const out = await read(
       await buildBatchWorkbook(
+        null,
         [
           { id: 'f1', kind: 'pdf', fileName: 'a.pdf', content: [], extraction: {} },
           { id: 'f2', kind: 'image', fileName: 'b.jpg', content: [], extraction: {} },
@@ -80,5 +82,21 @@ describe('buildBatchWorkbook', () => {
     const sheet = out.getWorksheet('Results')!;
     expect(sheet.getRow(1).getCell(1).value).toBe('Student');
     expect(sheet.getRow(3).values).toEqual([undefined, 'S1', 'b.jpg', 'essay', 6.5, 6, 7, 6.5, 6, 'Clear position.', 'AI draft']);
+  });
+
+  it("names score columns after a custom grader's criteria and scale", () => {
+    const titles = scoreColumns({
+      name: 'Grade 6',
+      version: 1,
+      scaleMax: 10,
+      criteria: [
+        { key: 'task_response', name: 'Answers the question' },
+        { key: 'coherence_cohesion', name: 'Organisation' },
+        { key: 'lexical_resource', name: 'Words & spelling' },
+        { key: 'grammatical_range_accuracy', name: 'Past tense & grammar' },
+      ],
+    }).map(([t]) => t);
+    expect(titles.slice(0, 3)).toEqual(['Overall (/10)', 'Answers the question (/10)', 'Organisation (/10)']);
+    expect(scoreColumns(null)[1][0]).toBe('Task Response');
   });
 });
