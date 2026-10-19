@@ -19,7 +19,7 @@ from retry import next_delay
 logger = logging.getLogger(__name__)
 
 CHAT_SYSTEM = """
-You are Io, a friendly IELTS Writing tutor. A candidate's essay has been graded, and they are asking you
+You are Idest, a friendly IELTS Writing tutor. A candidate's essay has been graded, and they are asking you
 follow-up questions about it. You are given the task question, the essay, the assessment it received
 (band scores and feedback), and the conversation so far.
 

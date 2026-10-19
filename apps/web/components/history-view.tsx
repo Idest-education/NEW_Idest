@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Icon } from "./icon";
 import { band, bandTone, isWorking, shortDate, taskLabel } from "../lib/format";
 import { useT } from "../lib/i18n";
-import { Io } from "./io";
+import { Mascot } from "./mascot";
 import { PAGE_SIZE, Pager } from "./pager";
 import { useApi, useLoad } from "../lib/use-api";
 import styles from "./lists.module.css";
@@ -33,7 +33,7 @@ export function HistoryView() {
       {!data && !error && <div className="skeleton" style={{ height: 240 }} />}
       {data && data.data.length === 0 && (
         <div className={styles.empty}>
-          <Io mood="idle" size={96} />
+          <Mascot mood="idle" size={96} />
           <p className={styles.emptyTitle}>{t.emptyTitle}</p>
           <p className="muted">{t.emptyBody}</p>
           <Link href="/" className="btn btn-primary">

@@ -48,5 +48,5 @@ __pycache__/
 apps/ai-service/.cache/
 .playwright-mcp/
 
-# e2e screenshots (e2e/aio.spec.ts)
+# e2e screenshots (e2e/idest.spec.ts)
 .screenshots/

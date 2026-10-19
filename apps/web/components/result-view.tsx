@@ -11,7 +11,7 @@ import { useApi, useLoad } from "../lib/use-api";
 import { Assessment } from "./assessment";
 import { Chat } from "./chat";
 import { Icon } from "./icon";
-import { Io, type IoMood } from "./io";
+import { Mascot, type MascotMood } from "./mascot";
 import { useToast } from "./toast";
 import Image from "next/image";
 import gradingFailed from "../public/illustrations/grading-failed.webp";
@@ -41,7 +41,7 @@ export function ResultView({ id }: { id: string }) {
 
   if (notFound) {
     return (
-      <Notice io="lost" title={t.notFoundTitle} body={t.notFoundBody}>
+      <Notice mood="lost" title={t.notFoundTitle} body={t.notFoundBody}>
         <Link className="btn btn-primary" href="/">
           {m.common.gradeAnEssay}
         </Link>
@@ -50,7 +50,7 @@ export function ResultView({ id }: { id: string }) {
   }
   if (error && !data) {
     return (
-      <Notice io="oops" title={t.loadError} body={error}>
+      <Notice mood="oops" title={t.loadError} body={error}>
         <button className="btn btn-secondary" onClick={reload}>
           {m.common.tryAgain}
         </button>
@@ -117,7 +117,7 @@ export function ResultView({ id }: { id: string }) {
 
       <article className={styles.reply} aria-label={t.assessment}>
         <div className={styles.avatar}>
-          <Io mood={replyMood(data)} size={48} />
+          <Mascot mood={replyMood(data)} size={48} />
         </div>
         <div className={styles.replyBody}>
           <div aria-live="polite" role="status" className={styles.live}>
@@ -169,7 +169,7 @@ export function ResultView({ id }: { id: string }) {
   );
 }
 
-function replyMood(d: { status: string; result: { scores: { overall: number } } | null }): IoMood {
+function replyMood(d: { status: string; result: { scores: { overall: number } } | null }): MascotMood {
   if (d.result) return d.result.scores.overall >= 7 ? "celebrate" : "idle";
   if (d.status === "failed" || d.status === "submitted") return "oops";
   return "scoring";

@@ -6,7 +6,7 @@ import { CRITERIA, describeError } from "../lib/api";
 import { useT } from "../lib/i18n";
 import { useApi, useLoad } from "../lib/use-api";
 import { Icon } from "./icon";
-import { Io } from "./io";
+import { Mascot } from "./mascot";
 import { useToast } from "./toast";
 import styles from "./lists.module.css";
 
@@ -49,7 +49,7 @@ export function GradersView() {
       {!data && !error && <div className="skeleton" style={{ height: 200 }} />}
       {data && data.length === 0 && (
         <div className={styles.empty}>
-          <Io mood="idle" size={96} />
+          <Mascot mood="idle" size={96} />
           <p className={styles.emptyTitle}>{t.emptyTitle}</p>
           <p className="muted">{t.emptyBody}</p>
         </div>

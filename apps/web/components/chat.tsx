@@ -6,7 +6,7 @@ import { describeError } from "../lib/api";
 import { useApi, useLoad } from "../lib/use-api";
 import { useT } from "../lib/i18n";
 import { Icon } from "./icon";
-import { Io } from "./io";
+import { Mascot } from "./mascot";
 import { useAccount } from "./session";
 import styles from "./chat.module.css";
 
@@ -65,7 +65,7 @@ export function Chat({ id, custom }: { id: string; custom?: boolean }) {
         <div key={turn.id} className={styles.turn}>
           <p className={styles.question}>{turn.question}</p>
           <div className={styles.answer}>
-            <Io mood={turn.status === "failed" ? "oops" : turn.status === "pending" ? "reading" : "idle"} size={32} />
+            <Mascot mood={turn.status === "failed" ? "oops" : turn.status === "pending" ? "reading" : "idle"} size={32} />
             {turn.status === "answered" && <p className={styles.answerText}>{turn.answer}</p>}
             {turn.status === "pending" && <p className="muted">{t.thinking}</p>}
             {turn.status === "failed" && (

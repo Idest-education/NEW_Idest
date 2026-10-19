@@ -44,7 +44,7 @@ export function Review({ id }: { id: string }) {
 
   if (submission.error && !submission.data) {
     return (
-      <Notice io="lost" title={t.openError} body={submission.error}>
+      <Notice mood="lost" title={t.openError} body={submission.error}>
         <button className="btn btn-secondary" onClick={submission.reload}>
           {m.common.tryAgain}
         </button>

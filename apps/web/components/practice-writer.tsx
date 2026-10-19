@@ -53,7 +53,7 @@ export function PracticeWriter({ id }: { id: string }) {
 
   if (question.error && !question.data) {
     return (
-      <Notice io="lost" title={t.notFound} body={question.error}>
+      <Notice mood="lost" title={t.notFound} body={question.error}>
         <Link className="btn btn-primary" href="/practice">
           {t.back}
         </Link>

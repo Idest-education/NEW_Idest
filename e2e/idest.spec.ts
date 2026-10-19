@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
 
 /**
- * Drives every AIO flow against the running stack (web 3000, API 3001,
+ * Drives every Idest flow against the running stack (web 3000, API 3001,
  * ai-service + RabbitMQ) and saves light/dark screenshots of the main screens.
  *
  * Real provider calls are made: one anonymous grading, one photo transcription,
@@ -13,8 +13,8 @@ import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
  */
 
 const TEACHER = "idest.teacher+clerk_test@example.com";
-const MOBILE = Boolean(process.env.AIO_MOBILE);
-const OUT = process.env.AIO_SHOTS ?? path.resolve(__dirname, "../.screenshots");
+const MOBILE = Boolean(process.env.IDEST_MOBILE);
+const OUT = process.env.IDEST_SHOTS ?? path.resolve(__dirname, "../.screenshots");
 const UUID = "[0-9a-f-]{36}";
 const require = createRequire(path.resolve(__dirname, "../apps/server/package.json"));
 const ExcelJS = require("exceljs");
@@ -75,7 +75,7 @@ test("anonymous grading: compose, wait, read the result", async ({ page }) => {
   await shot(page, "result-scored");
 
   await page.goto("/no-such-page");
-  await expect(page.getByRole("heading", { name: /Io looked everywhere/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Idest looked everywhere/ })).toBeVisible();
   await shot(page, "not-found");
 });
 

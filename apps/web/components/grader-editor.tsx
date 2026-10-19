@@ -7,7 +7,7 @@ import { CRITERIA, describeError, type Grader, type GraderCriterion, type Grader
 import { useT } from "../lib/i18n";
 import { useApi, useLoad } from "../lib/use-api";
 import { Icon } from "./icon";
-import { Io } from "./io";
+import { Mascot } from "./mascot";
 import styles from "./grader-editor.module.css";
 
 const LEVELS = ["IELTS Academic", "Upper-intermediate (B2)", "Intermediate (B1)", "Elementary (A2)", "Beginner (A1)", "Primary school"];
@@ -130,7 +130,7 @@ export function GraderEditor({ grader }: { grader?: Grader }) {
       )}
       {working && (
         <div className="row" role="status">
-          <Io mood="reading" size={56} />
+          <Mascot mood="reading" size={56} />
           <span className="muted">{d?.round === 2 ? t.finishing : t.thinking}</span>
         </div>
       )}

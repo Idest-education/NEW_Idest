@@ -1,5 +1,5 @@
-/* Io's motion: every move eases in and out; nothing snaps. Reduced motion turns all of it off (globals.css). */
-.io {
+/* Idest's motion: every move eases in and out; nothing snaps. Reduced motion turns all of it off (globals.css). */
+.mascot {
   display: block;
   overflow: visible;
   flex-shrink: 0;
@@ -162,7 +162,7 @@
   }
 }
 
-/* The celebration plays three times, then Io settles into breathing. */
+/* The celebration plays three times, then Idest settles into breathing. */
 .celebrate .body {
   animation:
     hop 1.5s cubic-bezier(0.45, 0, 0.55, 1) 3,

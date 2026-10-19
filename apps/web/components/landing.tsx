@@ -4,7 +4,7 @@ import { useT } from "../lib/i18n";
 import { Composer } from "./composer";
 import styles from "./landing.module.css";
 
-/** The signed-out home page: one line on what AIO is, then a working grader. */
+/** The signed-out home page: one line on what Idest is, then a working grader. */
 export function Landing() {
   const t = useT().landing;
   return (

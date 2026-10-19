@@ -76,10 +76,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = MESSAGES[await serverLocale()].meta;
   return {
     metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
-    title: { default: t.title, template: "%s · AIO" },
+    title: { default: t.title, template: "%s · Idest" },
     description: t.description,
-    applicationName: "AIO",
-    openGraph: { siteName: "AIO", title: t.ogTitle, description: t.ogDescription, type: "website" },
+    applicationName: "Idest",
+    openGraph: { siteName: "Idest", title: t.ogTitle, description: t.ogDescription, type: "website" },
     twitter: { card: "summary_large_image" },
   };
 }

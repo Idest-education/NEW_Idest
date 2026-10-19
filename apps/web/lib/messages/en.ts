@@ -25,14 +25,14 @@ export const en = {
     chartAlt: "Task 1 chart",
   },
   meta: {
-    title: "AIO — Free IELTS Writing grader",
+    title: "Idest — Free IELTS Writing grader",
     description: "Band scores and feedback for IELTS Writing Task 1 and 2 in about a minute. Free, no account needed.",
-    ogTitle: "AIO — Grade IELTS Writing in a minute",
+    ogTitle: "Idest — Grade IELTS Writing in a minute",
     ogDescription: "Free band scores and feedback for Task 1 and 2. Bulk grading for teachers.",
     signIn: "Sign in",
     signUp: "Create account",
     result: "IELTS Writing result",
-    resultDescription: "Band score and feedback for an IELTS Writing essay, graded by AIO.",
+    resultDescription: "Band score and feedback for an IELTS Writing essay, graded by Idest.",
     review: "Review",
     account: "Account",
     history: "History",
@@ -64,7 +64,7 @@ export const en = {
     Earlier: "Earlier",
   },
   signUp: {
-    question: "How will you use AIO?",
+    question: "How will you use Idest?",
     learner: "I'm a learner",
     learnerBody: "I'm studying for IELTS on my own. Practise, get graded and track my band.",
     teacher: "I'm a teacher",
@@ -80,7 +80,7 @@ export const en = {
     closeMenu: "Close menu",
     menu: "Menu",
     openMenu: "Open menu",
-    home: "AIO home",
+    home: "Idest home",
     mainNav: "Main",
     newBatch: "New batch",
     batches: "Batches",
@@ -123,8 +123,8 @@ export const en = {
     greet: (part: "morning" | "afternoon" | "evening" | "late", name?: string) =>
       part === "late"
         ? name
-          ? `Working late, ${name}? Io too.`
-          : "Working late? Io too."
+          ? `Working late, ${name}? Idest too.`
+          : "Working late? Idest too."
         : `Good ${part}${name ? `, ${name}` : ""}.`,
     whatGrading: "What are we grading?",
     chartAdded: "Chart added.",
@@ -153,7 +153,7 @@ export const en = {
       `${left} of ${limit} ${left === 1 ? "grading" : "gradings"} left ${w === "day" ? "today" : "this hour"}.`,
     quotaUsed: (limit: number, w: Window) => `You've used all ${limit} gradings ${w === "day" ? "for today" : "for this hour"}.`,
     signUpFree: "Sign up free",
-    signUpTail: " to grade more and ask Io more questions.",
+    signUpTail: " to grade more and ask Idest more questions.",
     signInToContinue: "Sign in to continue",
   },
   parts: {
@@ -185,7 +185,7 @@ export const en = {
     assessment: "Assessment",
     notSentTitle: "Your essay is saved, but it hasn't reached the grader yet.",
     notSentBody: "This happens when grading is busy. Send it again.",
-    failedTitle: "Io tripped over this one.",
+    failedTitle: "Idest tripped over this one.",
     failedBody: "Your essay is safe. Trying again usually works.",
     linkCopied: "Link copied. Anyone with it can see this result.",
     copyFallback: "Copy the address from the address bar to share.",
@@ -194,7 +194,7 @@ export const en = {
     reviewEdit: "Review and edit",
     queued: "Grading in progress",
     scoring: "Reading your essay against the four criteria",
-    workingHint: "Io usually takes under a minute. You can leave this page; the link keeps working.",
+    workingHint: "Idest usually takes under a minute. You can leave this page; the link keeps working.",
   },
   assessment: {
     overallBand: "Overall band",
@@ -217,11 +217,11 @@ export const en = {
     betterVersion: "Better version",
   },
   chat: {
-    aria: "Ask Io about this essay",
-    title: "Ask Io about this essay",
+    aria: "Ask Idest about this essay",
+    title: "Ask Idest about this essay",
     left: (left: number, limit: number) => `${left} of ${limit} ${limit === 1 ? "question" : "questions"} left`,
-    thinking: "Io is thinking…",
-    failed: "Io couldn't answer this one. It doesn't count, so ask again.",
+    thinking: "Idest is thinking…",
+    failed: "Idest couldn't answer this one. It doesn't count, so ask again.",
     label: "Your question",
     placeholder: "e.g. Why is my Lexical Resource 6? How do I fix my second paragraph?",
     placeholderCustom: "e.g. Why did I get this score? How do I fix my second sentence?",
@@ -241,7 +241,7 @@ export const en = {
       save: "Draft saved.",
       publish: "Finalized. The score is now final.",
       reopen: "Reopened. Edit away.",
-      retry: "Sent back to Io for grading.",
+      retry: "Sent back to Idest for grading.",
       abuse: "Got it. Decision saved.",
     } as Record<string, string>,
     openError: "We couldn't open this essay",
@@ -302,7 +302,7 @@ export const en = {
     nothingResent: "Nothing needed sending again.",
     resent: (files: number, essays: number) => `Sent again: ${plural(files, "file")}, ${plural(essays, "essay")}.`,
     excelReady: (name: string) => `Excel ready: ${name}`,
-    filesAdded: "Files added. Io is reading them now.",
+    filesAdded: "Files added. Idest is reading them now.",
     readingFiles: (n: number) => `Reading ${plural(n, "file")}…`,
     grading: (done: number, total: number) => `Grading: ${done} of ${total} done.`,
     allGraded: (total: number) => `All ${total} essays graded.`,
@@ -340,7 +340,7 @@ export const en = {
     needQuestion: "Add the question the essays answer.",
     needFiles: "Add at least one file.",
     title: "Grade a whole class.",
-    sub: "One question, many essays. Photos, PDF, Word or Excel; AIO finds each essay.",
+    sub: "One question, many essays. Photos, PDF, Word or Excel; Idest finds each essay.",
     name: "Batch name",
     namePlaceholder: "e.g. Class 10A, week 3",
     question: "Question",
@@ -353,8 +353,8 @@ export const en = {
   batches: {
     title: "Batches",
     newBatch: "New batch",
-    emptyTitle: "Io can grade a whole class at once",
-    emptyBody: "Upload photos, PDF, Word or Excel files. Io finds each essay, grades it, and hands you an Excel sheet back.",
+    emptyTitle: "Idest can grade a whole class at once",
+    emptyBody: "Upload photos, PDF, Word or Excel files. Idest finds each essay, grades it, and hands you an Excel sheet back.",
     start: "Start a batch",
     reading: (files: number) => `${plural(files, "file")} · reading`,
     progress: (done: number, total: number, finalized: number) => `${done} of ${total} graded · ${finalized} finalized`,
@@ -581,7 +581,7 @@ export const en = {
           "The big number is the overall score. Each card below it is one criterion.",
           "Highlighted sentences in the essay have a suggestion. Hover over or tap one to read it.",
           "Press \"Why this band\" on a card to see the quotes the score is based on.",
-          "Ask Io a question at the bottom, for example how to improve one paragraph.",
+          "Ask Idest a question at the bottom, for example how to improve one paragraph.",
         ],
         tips: ["Press Copy link to keep or share this result. Anyone with the link can open it."],
       },
@@ -818,7 +818,7 @@ export const en = {
   reasons: {
     feedbackEdited: "Feedback edited",
     overall: "Overall",
-    saved: "Reasons saved. Thank you, that helps Io learn.",
+    saved: "Reasons saved. Thank you, that helps Idest learn.",
     title: "Why did you change these scores?",
     intro: "Optional. Pick the changes that share a reason, then tag them together.",
     changes: "Changes",
@@ -861,10 +861,10 @@ export const en = {
     contactBody: "Questions, ideas or partnerships? Reach out directly.",
   },
   notFound: {
-    title: "Io looked everywhere. This page isn't here.",
+    title: "Idest looked everywhere. This page isn't here.",
     body: "The link may be old or mistyped. Let's grade something instead.",
   },
-  io: { boop: "Boop Io" },
+  mascot: { boop: "Boop Idest" },
   errors: {
     codes: {
       daily_limit_reached:
@@ -880,8 +880,8 @@ export const en = {
       captcha_unavailable: "Our security check is unavailable right now. Try again in a minute, or sign in.",
       no_images: "Add at least one photo.",
       chat_limit_reached: "You've used all your questions for this essay.",
-      chat_busy: "Io is still answering your last question.",
-      chat_unavailable: "Io can't answer right now. Try again in a minute.",
+      chat_busy: "Idest is still answering your last question.",
+      chat_unavailable: "Idest can't answer right now. Try again in a minute.",
       not_graded: "Wait for the grade, then ask.",
       not_owner: "Only the person who graded this essay can ask about it.",
       no_files: "Add at least one file.",
@@ -905,7 +905,7 @@ export const en = {
     tooMany: "That's a lot of requests at once. Wait a minute, then try again.",
     sessionEnded: "Your session ended. Sign in again to continue.",
     noAccess: "This account doesn't have access to that.",
-    offline: "We can't reach AIO right now. Check your connection, then try again.",
+    offline: "We can't reach Idest right now. Check your connection, then try again.",
     server: "Something went wrong on our side. Try again in a moment.",
     unknown: "Something went wrong. Try again.",
   },

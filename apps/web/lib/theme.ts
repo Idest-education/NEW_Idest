@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 export type Theme = "light" | "dark" | "system";
-const KEY = "aio-theme";
+const KEY = "idest-theme";
 const listeners = new Set<() => void>();
 
 /** Runs before first paint (inlined in the root layout) so the saved theme never flashes. */

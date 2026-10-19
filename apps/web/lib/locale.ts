@@ -5,7 +5,7 @@ import { vi } from "./messages/vi";
 export type Locale = "en" | "vi";
 export const MESSAGES: Record<Locale, Messages> = { en, vi };
 /** Read by the root layout so the first render is already in the right language. */
-export const LOCALE_COOKIE = "aio-locale";
+export const LOCALE_COOKIE = "idest-locale";
 export const LOCALE_NAMES: Record<Locale, string> = { en: "English", vi: "Tiếng Việt" };
 /** English unless the visitor picked Vietnamese. */
 export const parseLocale = (value?: string | null): Locale => (value === "vi" ? "vi" : "en");

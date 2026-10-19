@@ -12,7 +12,7 @@ import { useApi, useLoad } from "../lib/use-api";
 import { ChartPicker, IMAGE_TYPES, pastedImage, TaskToggle } from "./composer-parts";
 import { useToast } from "./toast";
 import { Icon } from "./icon";
-import { Io } from "./io";
+import { Mascot } from "./mascot";
 import { GraderPicker } from "./grader-picker";
 import { isTeacher, useAccount } from "./session";
 import { captchaMessage, useTurnstile } from "./turnstile";
@@ -33,7 +33,7 @@ function greet(t: Messages["composer"], hour: number, name?: string) {
 
 type Photos = { state: "reading" } | { state: "done"; id: string } | { state: "failed"; message: string };
 
-/** `landing` drops Io and the greeting, because the marketing hero above already says hello. */
+/** `landing` drops the mascot and the greeting, because the marketing hero above already says hello. */
 export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
   const api = useApi();
   const router = useRouter();
@@ -155,7 +155,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
     <div className={variant === "app" ? styles.wrap : styles.embedded}>
       {variant === "app" && (
         <>
-          <Io
+          <Mascot
             mood={
               photos?.state === "reading"
                 ? "reading"
@@ -167,7 +167,7 @@ export function Composer({ variant = "app" }: { variant?: "app" | "landing" }) {
             }
             size={84}
             boopable
-            className={styles.io}
+            className={styles.mascot}
           />
           <h1 className={styles.greeting}>{greet(t, hour, name)} {t.whatGrading}</h1>
         </>

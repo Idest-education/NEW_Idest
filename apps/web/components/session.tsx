@@ -7,7 +7,7 @@ import type { Profile } from "../lib/api";
 import { roleAllows, type Access } from "../lib/access";
 import { useApi, useLoad } from "../lib/use-api";
 import { useT } from "../lib/i18n";
-import { Io, type IoMood } from "./io";
+import { Mascot, type MascotMood } from "./mascot";
 
 interface Account {
   loaded: boolean;
@@ -60,7 +60,7 @@ export function RoleGate({ access, children }: { access: Access; children: React
 
   if (loaded && !signedIn) {
     return (
-      <Notice io="idle" title={t.signInToContinue}>
+      <Notice mood="idle" title={t.signInToContinue}>
         <Link className="btn btn-primary" href="/sign-in">
           {m.common.signIn}
         </Link>
@@ -69,7 +69,7 @@ export function RoleGate({ access, children }: { access: Access; children: React
   }
   if (profileError && !profile) {
     return (
-      <Notice io="oops" title={t.accountError} body={profileError}>
+      <Notice mood="oops" title={t.accountError} body={profileError}>
         <button className="btn btn-secondary" onClick={reloadProfile}>
           {m.common.tryAgain}
         </button>
@@ -79,7 +79,7 @@ export function RoleGate({ access, children }: { access: Access; children: React
   if (!profile) {
     return (
       <div className="page page-narrow" aria-busy="true" style={{ justifyItems: "center", paddingTop: 80 }}>
-        <Io mood="busy" size={80} />
+        <Mascot mood="busy" size={80} />
         <p className="muted" role="status">
           {t.settingUp}
         </p>
@@ -89,7 +89,7 @@ export function RoleGate({ access, children }: { access: Access; children: React
   if (!roleAllows(access, profile.role)) {
     return (
       <Notice
-        io="lost"
+        mood="lost"
         title={access === "admin" ? t.adminOnly : t.teacherOnly}
         body={t.stillSingle}
       >
@@ -103,12 +103,12 @@ export function RoleGate({ access, children }: { access: Access; children: React
 }
 
 export function Notice({
-  io,
+  mood,
   title,
   body,
   children,
 }: {
-  io: IoMood;
+  mood: MascotMood;
   title: string;
   body?: string;
   children?: ReactNode;
@@ -116,7 +116,7 @@ export function Notice({
   return (
     <div className="page page-narrow">
       <div className="card stack" style={{ justifyItems: "start", padding: 32 }}>
-        <Io mood={io} size={72} />
+        <Mascot mood={mood} size={72} />
         <h1 style={{ fontSize: "var(--fs-22)" }}>{title}</h1>
         {body && <p className="muted">{body}</p>}
         {children && <div className="row">{children}</div>}

@@ -8,7 +8,7 @@ import { useT } from "../lib/i18n";
 import { pageWindow } from "../lib/pages";
 import { useApi, useLoad } from "../lib/use-api";
 import { Icon } from "./icon";
-import { Io } from "./io";
+import { Mascot } from "./mascot";
 import styles from "./practice-view.module.css";
 
 const PER_PAGE = 12;
@@ -115,7 +115,7 @@ export function PracticeView() {
       )}
       {data && data.data.length === 0 && (
         <div className={styles.empty}>
-          <Io mood="lost" size={96} />
+          <Mascot mood="lost" size={96} />
           <p className={styles.emptyTitle}>{t.emptyTitle}</p>
           <p className="muted">{t.emptyBody}</p>
         </div>

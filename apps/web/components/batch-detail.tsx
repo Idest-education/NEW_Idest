@@ -5,7 +5,7 @@ import { useState } from "react";
 import { describeError, type BatchDetail as Detail } from "../lib/api";
 import { band, bandTone, fileSize, isWorking, saveBlob, taskLabel } from "../lib/format";
 import { useT } from "../lib/i18n";
-import { Io } from "./io";
+import { Mascot } from "./mascot";
 import { useToast } from "./toast";
 import { useApi, useLoad } from "../lib/use-api";
 import { progressOf } from "./batches-view";
@@ -33,7 +33,7 @@ export function BatchDetail({ id, uploadFailed }: { id: string; uploadFailed: bo
 
   if (error && !data) {
     return (
-      <Notice io="oops" title={t.loadError} body={error}>
+      <Notice mood="oops" title={t.loadError} body={error}>
         <button className="btn btn-secondary" onClick={reload}>
           {m.common.tryAgain}
         </button>
@@ -130,7 +130,7 @@ export function BatchDetail({ id, uploadFailed }: { id: string; uploadFailed: bo
       </section>
 
       <section className={styles.progress} aria-label={t.progress}>
-        <Io
+        <Mascot
           mood={reading > 0 || p.working > 0 ? "busy" : p.total > 0 && p.done === p.total ? "celebrate" : p.failed > 0 ? "oops" : "idle"}
           size={56}
           className={styles.progressIo}

@@ -3,9 +3,9 @@
 import { useState, type CSSProperties } from "react";
 import { useT } from "../lib/i18n";
 import { useReducedMotion } from "../lib/motion";
-import styles from "./io.module.css";
+import styles from "./mascot.module.css";
 
-export type IoMood = "idle" | "sleepy" | "reading" | "scoring" | "celebrate" | "oops" | "busy" | "lost";
+export type MascotMood = "idle" | "sleepy" | "reading" | "scoring" | "celebrate" | "oops" | "busy" | "lost";
 
 // Three lopsided outlines with the same commands, so the body can morph between them.
 const BLOB = [
@@ -17,7 +17,7 @@ const EASE = ".45 0 .55 1;.45 0 .55 1;.45 0 .55 1";
 const INK = "var(--ink)";
 const line = { stroke: INK, strokeWidth: 3.2, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
 
-const FACE: Record<IoMood, [Eyes, Mouth]> = {
+const FACE: Record<MascotMood, [Eyes, Mouth]> = {
   idle: ["open", "smile"],
   sleepy: ["closed", "sleepy"],
   reading: ["open", "soft"],
@@ -31,17 +31,17 @@ type Eyes = "open" | "up" | "closed" | "happy" | "worried";
 type Mouth = "smile" | "soft" | "o" | "sleepy" | "open" | "wavy" | "hmm";
 
 /**
- * Io, AIO's mascot: the logo's circle as a soft, slightly lopsided blob.
- * Decorative by default; pass `label` when Io is the only thing saying what is happening.
+ * Idest, the mascot and logomark: a soft, slightly lopsided blob.
+ * Decorative by default; pass `label` when Idest is the only thing saying what is happening.
  */
-export function Io({
+export function Mascot({
   mood = "idle",
   size = 64,
   label,
   boopable = false,
   className,
 }: {
-  mood?: IoMood;
+  mood?: MascotMood;
   size?: number;
   label?: string;
   boopable?: boolean;
@@ -49,12 +49,12 @@ export function Io({
 }) {
   const reduce = useReducedMotion();
   const [boop, setBoop] = useState(false);
-  const boopLabel = useT().io.boop;
+  const boopLabel = useT().mascot.boop;
   const [eyes, mouth] = FACE[mood];
 
   const svg = (
     <svg
-      className={`${styles.io} ${styles[mood]} ${boop ? styles.boop : ""} ${!boopable && className ? className : ""}`}
+      className={`${styles.mascot} ${styles[mood]} ${boop ? styles.boop : ""} ${!boopable && className ? className : ""}`}
       width={size}
       height={size}
       viewBox="22 28 116 116"
@@ -169,7 +169,7 @@ const star = (x: number, y: number) =>
   `M${x} ${y - 7} Q${x + 1.4} ${y - 1.4} ${x + 7} ${y} Q${x + 1.4} ${y + 1.4} ${x} ${y + 7} Q${x - 1.4} ${y + 1.4} ${x - 7} ${y} Q${x - 1.4} ${y - 1.4} ${x} ${y - 7} Z`;
 const textProps = { fontFamily: "var(--font-sans)", fontWeight: 800 } as const;
 
-function IoExtra({ mood }: { mood: IoMood }) {
+function IoExtra({ mood }: { mood: MascotMood }) {
   switch (mood) {
     case "sleepy":
       return (

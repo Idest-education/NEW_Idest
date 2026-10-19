@@ -12,7 +12,7 @@ import type { Messages } from "../lib/messages/en";
 import { useApi, useLoad } from "../lib/use-api";
 import { Icon } from "./icon";
 import Image from "next/image";
-import welcomeIo from "../public/illustrations/welcome-io.webp";
+import welcomeMascot from "../public/illustrations/welcome-mascot.webp";
 import { Logo } from "./logo";
 import { Menu } from "./menu";
 import { PageHelp } from "./page-help";
@@ -213,7 +213,7 @@ function SignInCard() {
   const t = useT();
   return (
     <div className={styles.signIn}>
-      <Image src={welcomeIo} alt="" sizes="220px" style={{ width: "100%", height: "auto", maxWidth: "100%" }} />
+      <Image src={welcomeMascot} alt="" sizes="220px" style={{ width: "100%", height: "auto", maxWidth: "100%" }} />
       <p className={styles.signInTitle}>{t.shell.signInTitle}</p>
       <p className="hint">{t.shell.signInBody}</p>
       <Link href="/sign-in" className="btn btn-primary btn-sm">

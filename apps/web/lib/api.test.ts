@@ -145,7 +145,7 @@ describe("error mapping", () => {
   it("reports a network failure as status 0", async () => {
     const err = await failure(setup(new TypeError("fetch failed")).api.result("x"));
     expect(err.status).toBe(0);
-    expect(err.message).toMatch(/can't reach AIO/);
+    expect(err.message).toMatch(/can't reach Idest/);
   });
 });
 

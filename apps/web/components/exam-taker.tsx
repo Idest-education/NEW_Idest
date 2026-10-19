@@ -15,7 +15,7 @@ import { countWords, taskLabel } from "../lib/format";
 import { useT } from "../lib/i18n";
 import { useApi, useLoad } from "../lib/use-api";
 import { Icon } from "./icon";
-import { Io } from "./io";
+import { Mascot } from "./mascot";
 import { Logo } from "./logo";
 import { noPaste } from "./no-paste";
 import { PageHelp } from "./page-help";
@@ -79,17 +79,17 @@ export function ExamTaker({ token }: { token: string }) {
     };
   }, [api, token]);
 
-  if (resuming) return <Centered><Io mood="busy" size={80} /></Centered>;
+  if (resuming) return <Centered><Mascot mood="busy" size={80} /></Centered>;
   if (attempt?.submittedAt) return <Done attempt={attempt} onLeave={() => write(storeKey(token), null)} />;
   if (attempt) return <Writing attempt={attempt} onDone={setAttempt} />;
   if (preview.error && !preview.data)
     return (
       <Centered>
-        <Io mood="lost" size={96} />
+        <Mascot mood="lost" size={96} />
         <h1 className={styles.title}>{t.notFound}</h1>
       </Centered>
     );
-  if (!preview.data) return <Centered><Io mood="busy" size={80} /></Centered>;
+  if (!preview.data) return <Centered><Mascot mood="busy" size={80} /></Centered>;
   return (
     <Intro
       token={token}
@@ -438,7 +438,7 @@ function Done({ attempt, onLeave }: { attempt: ExamAttempt; onLeave: () => void 
   useEffect(() => onLeave(), [onLeave]);
   return (
     <Centered>
-      <Io mood="celebrate" size={96} />
+      <Mascot mood="celebrate" size={96} />
       <h1 className={styles.title}>{t.doneTitle}</h1>
       <p className="muted">
         {attempt.submitReason === "violations" ? t.doneViolations : attempt.submitReason === "time" ? t.doneTime : t.doneBody}

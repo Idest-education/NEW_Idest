@@ -1,7 +1,7 @@
 import { messages } from "./locale";
 import type { ProgressPoint } from "./progress";
 
-// Typed client for the AIO server API. Every call goes through `request`, which
+// Typed client for the Idest server API. Every call goes through `request`, which
 // attaches the Clerk session token and turns error bodies into an ApiError.
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
