@@ -13,6 +13,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { CloudinaryService } from '../cloudinary/cloudinary.service.js';
 import { RabbitMQService, scoringJobFor } from '../rabbitmq/rabbitmq.service.js';
 import { IntakeService } from '../intake/intake.service.js';
+import { PlatformService } from '../platform/platform.service.js';
 import { intakeKind } from '../intake/intake-kind.js';
 import { CreateBatchDto } from './dto/create-batch.dto.js';
 import { buildBatchWorkbook } from './batch-export.js';
@@ -32,6 +33,7 @@ export class BatchesService {
     private readonly rabbitmq: RabbitMQService,
     private readonly intake: IntakeService,
     private readonly graders: GradersService,
+    private readonly platform: PlatformService,
   ) {}
 
   /** Admins may open any batch; a teacher only their own. */
@@ -46,6 +48,7 @@ export class BatchesService {
   }
 
   async create(user: User, dto: CreateBatchDto, chart?: Express.Multer.File) {
+    await this.platform.assertEnabled('bulk_upload');
     const graderVersionId = dto.graderId ? await this.graders.latestVersionId(user, dto.graderId) : null;
     const image = chart ? await this.cloudinary.uploadImage(chart.buffer, `idest/batches/${user.id}`) : null;
     const batch = await this.prisma.gradingBatch.create({
@@ -64,6 +67,7 @@ export class BatchesService {
   }
 
   async addFiles(user: User, batchId: string, files: Express.Multer.File[]) {
+    await this.platform.assertEnabled('bulk_upload');
     const batch = await this.owned(user, batchId);
     if (files.length === 0) throw new BadRequestException({ error: 'no_files' });
     const unsupported = files.filter((f) => !intakeKind(f)).map((f) => f.originalname);

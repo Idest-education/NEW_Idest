@@ -158,6 +158,7 @@ model User {
   graders          Grader[]
   graderDrafts     GraderDraft[]
   exams            Exam[]
+  reports          Report[]
 
   @@map("users")
 }
@@ -706,4 +707,71 @@ model ExamAttempt {
   @@index([examId], map: "exam_attempts_exam_id_index")
   @@index([submittedAt, deadlineAt], map: "exam_attempts_open_index")
   @@map("exam_attempts")
+}
+
+enum ReportEntity {
+  question
+  exam
+}
+
+enum ReportStatus {
+  open
+  resolved
+  dismissed
+}
+
+/// A user's complaint about a bank question or a shared exam, handled by an admin.
+model Report {
+  id           String       @id @default(uuid()) @db.Uuid
+  /// Null when an exam taker without an account reports.
+  reporterId   String?      @map("reporter_id") @db.Uuid
+  reporter     User?        @relation(fields: [reporterId], references: [id])
+  clientHash   String?      @map("client_hash") @db.VarChar(64)
+  entityType   ReportEntity @map("entity_type")
+  entityId     String       @map("entity_id") @db.Uuid
+  /// wrong | offensive | spam | other
+  reason       String       @db.VarChar(20)
+  details      String?      @db.Text
+  status       ReportStatus @default(open)
+  resolvedById String?      @map("resolved_by_id") @db.Uuid
+  resolvedAt   DateTime?    @map("resolved_at") @db.Timestamptz(6)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt], map: "reports_status_index")
+  @@map("reports")
+}
+
+/// A visitor (by IP hash) an admin barred from free grading.
+model BlockedClient {
+  id          String   @id @default(uuid()) @db.Uuid
+  clientHash  String   @unique @map("client_hash") @db.VarChar(64)
+  reason      String?  @db.Text
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("blocked_clients")
+}
+
+/// A banner shown across the app until an admin ends it.
+model Announcement {
+  id          String    @id @default(uuid()) @db.Uuid
+  message     String    @db.Text
+  /// all | teacher | learner
+  audience    String    @default("all") @db.VarChar(20)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz(6)
+
+  @@index([endedAt, createdAt], map: "announcements_active_index")
+  @@map("announcements")
+}
+
+/// An admin on/off switch. A missing row means on.
+model FeatureFlag {
+  key         String   @id @db.VarChar(50)
+  enabled     Boolean
+  updatedById String   @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("feature_flags")
 }

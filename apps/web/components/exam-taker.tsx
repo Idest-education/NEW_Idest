@@ -18,6 +18,7 @@ import { Icon } from "./icon";
 import { Mascot } from "./mascot";
 import { Logo } from "./logo";
 import { noPaste } from "./no-paste";
+import { ReportButton } from "./report-button";
 import { PageHelp } from "./page-help";
 import { captchaMessage, useTurnstile } from "./turnstile";
 import styles from "./exam-taker.module.css";
@@ -191,6 +192,7 @@ function Intro({
           </>
         )}
       </form>
+      <ReportButton entityType="exam" entityId={preview.id} />
     </div>
   );
 }

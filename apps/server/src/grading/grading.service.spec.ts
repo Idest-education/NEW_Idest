@@ -36,6 +36,7 @@ function setup(limit = '10') {
   const cloudinary = { uploadImage: vi.fn() };
   const config = { get: vi.fn((k: string) => (k === 'PUBLIC_DAILY_LIMIT' ? limit : undefined)) };
   const graders = { latestVersionId: vi.fn().mockResolvedValue('gv-1') };
+  const platform = { assertEnabled: vi.fn(), assertNotBlocked: vi.fn() };
   const service = new GradingService(
     prisma as never,
     audit as never,
@@ -44,8 +45,9 @@ function setup(limit = '10') {
     config as never,
     { create: vi.fn() } as never,
     graders as never,
+    platform as never,
   );
-  return { prisma, rabbitmq, service, graders };
+  return { prisma, rabbitmq, service, graders, platform };
 }
 
 describe('GradingService.grade', () => {
@@ -119,6 +121,18 @@ describe('GradingService.grade', () => {
 
     calls(10, 28);
     await expect(t.service.quota(TEACHER)).resolves.toEqual({ remaining: 2, limit: 30, window: 'hour' });
+  });
+
+  it('checks the admin switch and IP block for anonymous callers only', async () => {
+    t.platform.assertNotBlocked.mockRejectedValueOnce(new HttpException({ error: 'blocked' }, 403));
+    await expect(t.service.grade(ANON, DTO)).rejects.toMatchObject({ response: { error: 'blocked' } });
+    expect(t.platform.assertEnabled).toHaveBeenCalledWith('anonymous_grading');
+    expect(t.prisma.submission.create).not.toHaveBeenCalled();
+
+    t.platform.assertEnabled.mockClear();
+    t.platform.assertNotBlocked.mockRejectedValue(new HttpException({ error: 'blocked' }, 403));
+    await t.service.grade(TEACHER, DTO);
+    expect(t.platform.assertEnabled).not.toHaveBeenCalled();
   });
 
   it('rejects a flagged essay without storing it', async () => {

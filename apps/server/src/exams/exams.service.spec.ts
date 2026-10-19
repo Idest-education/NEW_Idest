@@ -36,7 +36,7 @@ function setup(attempt: Record<string, unknown> | null = null) {
 describe('ExamsService', () => {
   it('keeps the questions out of the preview', async () => {
     const preview = await setup().service.preview('tok');
-    expect(preview).toEqual({ title: 'Mock', teacher: 'Ms T', tasks: ['task_1'], durationMinutes: 20, violationLimit: 3, closed: false });
+    expect(preview).toEqual({ id: expect.any(String), title: 'Mock', teacher: 'Ms T', tasks: ['task_1'], durationMinutes: 20, violationLimit: 3, closed: false });
   });
 
   it('starts the clock on the server and returns the questions', async () => {

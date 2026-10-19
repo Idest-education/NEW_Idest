@@ -187,7 +187,7 @@ Entities (all history append-only): `users`, `submissions` (`source` = `assignme
 `scoring_results`, `score_revisions`, `published_results`, `ai_model_versions`,
 `audit_events`, `chat_turns` (follow-up questions on a graded public essay), `questions` (public
 question bank), `graders` / `grader_versions` (append-only) / `grader_drafts`, `exams` /
-`exam_attempts`. Roles: `teacher`, `learner`, `admin` (+ legacy `student`). Hidden LMS: `assignments`, `classes`, `class_members`, invites, `redo_requests`.
+`exam_attempts`, plus admin tables `reports`, `blocked_clients`, `announcements`, `feature_flags`. Roles: `teacher`, `learner`, `admin` (+ legacy `student`). Hidden LMS: `assignments`, `classes`, `class_members`, invites, `redo_requests`.
 
 Submission state machine:
 `submitted → queued → scoring → scored → under_review → published`

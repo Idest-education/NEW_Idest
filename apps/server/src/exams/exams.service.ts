@@ -153,6 +153,7 @@ export class ExamsService implements OnModuleInit, OnModuleDestroy {
     if (!exam) throw new NotFoundException({ error: 'not_found' });
     // The questions stay hidden until the clock starts.
     return {
+      id: exam.id,
       title: exam.title,
       teacher: exam.owner.displayName,
       tasks: tasksOf(exam).map((t) => t.taskType),

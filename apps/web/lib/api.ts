@@ -205,6 +205,7 @@ export interface ExamAttemptSummary {
   violations: { type: ViolationType; at: string }[];
 }
 export interface ExamPreview {
+  id: string;
   title: string;
   teacher: string;
   tasks: TaskType[];
@@ -407,6 +408,139 @@ export interface ScoringHealthRow {
   meanQueueLatencySeconds: number | null;
 }
 
+export type ModelStatus = "experimental" | "active" | "retired";
+export type UserStatus = "active" | "suspended" | "deleted";
+export type Feature = "anonymous_grading" | "bulk_upload";
+export type Audience = "all" | "teacher" | "learner";
+export const REPORT_REASONS = ["wrong", "offensive", "spam", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export interface Announcement {
+  id: string;
+  message: string;
+  audience: Audience;
+  createdAt: string;
+  endedAt?: string | null;
+}
+export interface PlatformStatus {
+  features: Record<Feature, boolean>;
+  announcement: Announcement | null;
+}
+export interface AdminUserRow {
+  id: string;
+  email: string;
+  displayName: string;
+  role: Role;
+  status: UserStatus;
+  createdAt: string;
+}
+export interface AdminUser extends AdminUserRow {
+  deletedAt: string | null;
+  lastActiveAt: string | null;
+  counts: { gradings: number; batches: number; graders: number; exams: number; revisions: number };
+}
+export interface AdminEssayRow {
+  id: string;
+  source: Submission["source"];
+  status: SubmissionStatus;
+  taskType: TaskType;
+  taskPrompt: string;
+  wordCount: number;
+  submittedAt: string;
+  aiScores: Scores | null;
+}
+/** Every published result, live or taken back, plus who wrote the essay and any follow-up chat. */
+export interface AdminSubmission extends Submission {
+  owner: AdminUserRow | null;
+  student: AdminUserRow | null;
+  chatTurns: ChatTurn[];
+}
+export interface AdminQuestion extends Question {
+  hiddenAt: string | null;
+}
+export interface AdminReport {
+  id: string;
+  reporter: { id: string; email: string } | null;
+  entityType: "question" | "exam";
+  entityId: string;
+  reason: ReportReason;
+  details: string | null;
+  status: "open" | "resolved" | "dismissed";
+  resolvedAt: string | null;
+  createdAt: string;
+  question: { id: string; promptText: string; hiddenAt: string | null } | null;
+  exam: { id: string; title: string; closedAt: string | null; owner: { id: string; email: string } } | null;
+}
+type Owner = { id: string; email: string; displayName: string };
+export interface AdminExam {
+  id: string;
+  title: string;
+  task1Prompt: string | null;
+  task2Prompt: string | null;
+  durationMinutes: number;
+  closedAt: string | null;
+  createdAt: string;
+  owner: Owner;
+  attemptCount: number;
+}
+export interface AdminGrader {
+  id: string;
+  name: string;
+  archivedAt: string | null;
+  createdAt: string;
+  owner: Owner;
+  latest: { version: number; level: string; brief: string; scaleMax: number } | null;
+}
+export interface ModelVersion {
+  id: string;
+  modelName: string;
+  modelVersion: string;
+  provider: string;
+  taskType: string;
+  configuration: unknown;
+  status: ModelStatus;
+  createdAt: string;
+  resultCount: number;
+}
+export interface Activity {
+  days: number;
+  usersByRole: Partial<Record<Role, number>>;
+  signupsByRole: Partial<Record<Role, number>>;
+  gradingsPerDay: ({ day: string } & Partial<Record<Submission["source"], number>>)[];
+  activeTeachers: number;
+  examsTaken: number;
+  anonymousGradings: number;
+}
+export interface SurveyNumbers {
+  responses: number;
+  umuxLite: number | null;
+  nps: number | null;
+  npsAnswers: number;
+}
+export type SurveySummary = Record<"all" | "teacher" | "student", SurveyNumbers>;
+export interface AuditRow {
+  id: string;
+  actor: { id: string; email: string } | null;
+  eventType: string;
+  entityType: string;
+  entityId: string;
+  metadata: unknown;
+  createdAt: string;
+}
+export interface HeavyClient {
+  clientHash: string;
+  gradings: number;
+  transcriptions: number;
+  lastAt: string;
+  blocked: boolean;
+}
+export interface BlockedClient {
+  id: string;
+  clientHash: string;
+  reason: string | null;
+  createdAt: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -479,6 +613,9 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
     const plain = /filename="([^"]+)"/.exec(header)?.[1];
     return { blob: await res.blob(), fileName: encoded ? decodeURIComponent(encoded) : (plain ?? fallbackName) };
   }
+
+  const qs = (q: Record<string, string | number | undefined>) =>
+    new URLSearchParams(Object.entries(q).flatMap(([k, v]) => (v ? [[k, String(v)]] : []))).toString();
 
   const form = (fields: Record<string, string | Blob | Blob[] | undefined>) => {
     const data = new FormData();
@@ -594,6 +731,69 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
     scoringHealth: () => call<ScoringHealthRow[]>("GET", "/analytics/scoring-health"),
     exportAnalytics: (format: "csv" | "jsonl") =>
       download(`/analytics/export?format=${format}`, `assessment-outcomes.${format}`),
+    platformStatus: () => call<PlatformStatus>("GET", "/platform/status"),
+    report: (input: { entityType: "question" | "exam"; entityId: string; reason: ReportReason; details?: string }) =>
+      call<{ id: string }>("POST", "/reports", { json: input }),
+    exportFeedback: (format: "csv" | "sps") => download(`/feedback/export?format=${format}`, `feedback.${format}`),
+
+    admin: {
+      users: (q: { page: number; limit?: number; q?: string; role?: string; status?: string }) =>
+        call<Page<AdminUserRow>>("GET", `/admin/users?${qs(q)}`),
+      user: (id: string) => call<AdminUser>("GET", `/admin/users/${id}`),
+      userEssays: (id: string, page: number, limit: number) =>
+        call<Page<AdminEssayRow>>("GET", `/admin/users/${id}/submissions?${qs({ page, limit })}`),
+      setRole: (id: string, role: Role) => call<unknown>("PATCH", `/admin/users/${id}/role`, { json: { role } }),
+      suspend: (id: string) => call<unknown>("POST", `/admin/users/${id}/suspend`),
+      reactivate: (id: string) => call<unknown>("POST", `/admin/users/${id}/reactivate`),
+      deleteUser: (id: string, confirmEmail: string) =>
+        call<unknown>("DELETE", `/admin/users/${id}`, { json: { confirmEmail } }),
+      impersonate: (id: string) => call<{ token: string | null; url: string | null }>("POST", `/admin/users/${id}/impersonate`),
+      submission: (id: string) => call<AdminSubmission>("GET", `/admin/submissions/${id}`),
+
+      questions: (q: { page: number; limit?: number; q?: string; taskType?: TaskType; shown?: "all" | "visible" | "hidden" }) =>
+        call<Page<AdminQuestion>>("GET", `/admin/questions?${qs(q)}`),
+      createQuestion: (input: { taskType: TaskType; promptText: string; image?: File }) =>
+        call<AdminQuestion>("POST", "/admin/questions", { form: form({ ...input }) }),
+      setQuestionHidden: (id: string, hidden: boolean) =>
+        call<unknown>("PATCH", `/admin/questions/${id}`, { json: { hidden } }),
+      mergeQuestion: (id: string, intoId: string) =>
+        call<{ essaysMoved: number }>("POST", `/admin/questions/${id}/merge`, { json: { intoId } }),
+
+      reports: (q: { page: number; limit?: number; status?: string }) =>
+        call<Page<AdminReport>>("GET", `/admin/reports?${qs(q)}`),
+      resolveReport: (id: string, status: "resolved" | "dismissed") =>
+        call<unknown>("PATCH", `/admin/reports/${id}`, { json: { status } }),
+      exams: (q: { page: number; limit?: number; q?: string }) => call<Page<AdminExam>>("GET", `/admin/exams?${qs(q)}`),
+      closeExam: (id: string) => call<unknown>("POST", `/admin/exams/${id}/close`),
+      graders: (q: { page: number; limit?: number; q?: string }) =>
+        call<Page<AdminGrader>>("GET", `/admin/graders?${qs(q)}`),
+      archiveGrader: (id: string) => call<unknown>("POST", `/admin/graders/${id}/archive`),
+
+      models: () => call<ModelVersion[]>("GET", "/admin/models"),
+      setModelStatus: (id: string, status: ModelStatus) =>
+        call<unknown>("PATCH", `/admin/models/${id}`, { json: { status } }),
+
+      activity: (days = 30) => call<Activity>("GET", `/admin/activity?days=${days}`),
+      survey: () => call<SurveySummary>("GET", "/admin/survey"),
+
+      audit: (q: { page: number; limit?: number; actorId?: string; eventType?: string; entityId?: string; from?: string; to?: string }) =>
+        call<Page<AuditRow>>("GET", `/admin/audit?${qs(q)}`),
+      eventTypes: () => call<string[]>("GET", "/admin/audit/event-types"),
+
+      heavyClients: (hours = 24) => call<HeavyClient[]>("GET", `/admin/abuse/clients?hours=${hours}`),
+      blocks: () => call<BlockedClient[]>("GET", "/admin/abuse/blocks"),
+      block: (clientHash: string, reason?: string) =>
+        call<unknown>("POST", "/admin/abuse/blocks", { json: reason ? { clientHash, reason } : { clientHash } }),
+      unblock: (clientHash: string) => call<unknown>("DELETE", `/admin/abuse/blocks/${clientHash}`),
+
+      announcements: () => call<Announcement[]>("GET", "/admin/announcements"),
+      announce: (message: string, audience: Audience) =>
+        call<Announcement>("POST", "/admin/announcements", { json: { message, audience } }),
+      endAnnouncement: (id: string) => call<unknown>("POST", `/admin/announcements/${id}/end`),
+      features: () => call<Record<Feature, boolean>>("GET", "/admin/features"),
+      setFeature: (key: Feature, enabled: boolean) =>
+        call<Record<Feature, boolean>>("PUT", "/admin/features", { json: { key, enabled } }),
+    },
   };
 }
 

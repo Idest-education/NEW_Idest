@@ -7,6 +7,7 @@ import { ApiError, describeError } from "../lib/api";
 import { countWords, taskLabel } from "../lib/format";
 import { useT } from "../lib/i18n";
 import { useApi, useLoad } from "../lib/use-api";
+import { ReportButton } from "./report-button";
 import { Icon } from "./icon";
 import { noPaste } from "./no-paste";
 import { useAccount, Notice } from "./session";
@@ -123,6 +124,7 @@ export function PracticeWriter({ id }: { id: string }) {
               // eslint-disable-next-line @next/next/no-img-element -- Cloudinary chart of any size
               <img src={q.imageUrl} alt={m.common.chartAlt} className={styles.chart} />
             )}
+            <ReportButton entityType="question" entityId={q.id} />
           </section>
 
           <section className={styles.answer}>

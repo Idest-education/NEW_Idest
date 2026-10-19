@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { IntakeKind, Prisma, Role, ScorerType, SubmissionSource, SubmissionStatus, type User } from '@prisma/client';
 import { GRADER_LABEL, GradersService, graderLabel } from '../graders/graders.service.js';
+import { PlatformService } from '../platform/platform.service.js';
 import { attachQuestion } from '../questions/question-bank.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -57,6 +58,7 @@ export class GradingService {
     private readonly config: ConfigService,
     private readonly intake: IntakeService,
     private readonly graders: GradersService,
+    private readonly platform: PlatformService,
   ) {}
 
   ownerOf(caller: Caller): string | null {
@@ -102,6 +104,11 @@ export class GradingService {
   }
 
   async assertQuota(caller: Caller): Promise<void> {
+    // Signed-in abusers are suspended instead; the switch and the block are for anonymous visitors.
+    if (!this.ownerOf(caller)) {
+      await this.platform.assertEnabled('anonymous_grading');
+      await this.platform.assertNotBlocked(caller.clientHash);
+    }
     const { remaining, limit, window } = await this.quota(caller);
     if (remaining > 0) return;
     const error = window === 'day' ? 'daily_limit_reached' : 'hourly_limit_reached';
