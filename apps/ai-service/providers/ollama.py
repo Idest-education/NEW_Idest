@@ -15,6 +15,7 @@ import httpx
 from config import (
     OLLAMA_BASE_URL,
     OLLAMA_MODEL,
+    OLLAMA_NUM_PREDICT,
     OLLAMA_SUPPORTS_VISION,
     OLLAMA_TIMEOUT_SECONDS,
     SCORER_REVISION,
@@ -109,7 +110,7 @@ class OllamaScorer:
             "format": IELTSScoringResult.model_json_schema(),
             "stream": False,
             # Scoring must not drift between two runs of the same essay.
-            "options": {"temperature": 0},
+            "options": {"temperature": 0, "num_predict": OLLAMA_NUM_PREDICT},
         }
 
         started = time.perf_counter()
@@ -149,5 +150,6 @@ class OllamaScorer:
                 "response_format": "json_schema",
                 "response_schema": "IELTSScoringResult",
                 "temperature": 0,
+                "num_predict": OLLAMA_NUM_PREDICT,
             },
         }

@@ -1,0 +1,12 @@
+{
+  "total_extracted": 1126,
+  "total_deduped": 1101,
+  "train_count": 780,
+  "valid_count": 176,
+  "test_count": 145,
+  "train_prompts": 582,
+  "valid_prompts": 145,
+  "train_path": "/Users/lucki/idest-project/apps/ml-service/data_store/processed/train.jsonl",
+  "valid_path": "/Users/lucki/idest-project/apps/ml-service/data_store/processed/valid.jsonl",
+  "test_path": "/Users/lucki/idest-project/apps/ml-service/data_store/processed/test.jsonl"
+}

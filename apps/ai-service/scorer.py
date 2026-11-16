@@ -206,6 +206,25 @@ def build_provider(requested: str = LLM_PROVIDER) -> tuple[Scorer, str]:
     return StubScorer(), STUB
 
 
+def build_worker_scorers(
+    names: list[str],
+    cache_enabled: bool = SCORING_CACHE_ENABLED,
+    cache_dir: str = SCORING_CACHE_DIR,
+    min_seconds_between_calls: float = MIN_SECONDS_BETWEEN_CALLS,
+) -> list[tuple[str, Scorer]]:
+    """One wrapped grader per name, for one worker each. Unusable names are left
+    out, never replaced by the stub: stub scores would be stored as real ones."""
+    built = []
+    for name in dict.fromkeys(names):
+        scorer = _build_one(name) if name in PROVIDERS and name not in (ROTATE, STUB) else None
+        if scorer is None:
+            logger.warning(f"Scoring worker '{name}' is not configured or not reachable; skipping it")
+            continue
+        logger.info(f"Scoring worker for {name} model {getattr(scorer, 'model_name', name)}")
+        built.append((name, _wrap(scorer, name, cache_enabled, cache_dir, min_seconds_between_calls)))
+    return built
+
+
 def build_scorer(
     requested: str = LLM_PROVIDER,
     cache_enabled: bool = SCORING_CACHE_ENABLED,

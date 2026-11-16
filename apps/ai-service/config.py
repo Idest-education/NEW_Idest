@@ -42,12 +42,21 @@ RETRY_MAX_SECONDS = float(os.getenv("RETRY_MAX_SECONDS", "60.0"))
 # service behaved before providers were selectable.
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "").strip().lower()
 
+# Graders that each get their own scoring worker, run in parallel on the one
+# queue, e.g. "gemini,cn,ollama". Set, it replaces LLM_PROVIDER for scoring;
+# unconfigured names are skipped. Empty keeps the single LLM_PROVIDER worker.
+SCORING_WORKERS = [n.strip().lower() for n in os.getenv("SCORING_WORKERS", "").split(",") if n.strip()]
+
 # Local grader, for development that must not spend provider quota. Its results
 # are labelled provider "ollama" and belong out of the benchmark dataset.
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
 # A 7B model on CPU answers in tens of seconds, not the couple a hosted API takes.
 OLLAMA_TIMEOUT_SECONDS = float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "180.0"))
+# Output cap. A full assessment is ~1-2.5k tokens; small models sometimes loop
+# inside a feedback string and would hold the single local model for minutes.
+# A cut-off reply is invalid JSON, so the essay fails over like any bad reply.
+OLLAMA_NUM_PREDICT = int(os.getenv("OLLAMA_NUM_PREDICT", "2560"))
 # The default model (qwen2.5:7b-instruct) is text-only. Flip this only once a
 # vision model (e.g. qwen2.5vl) is the one actually pulled.
 OLLAMA_SUPPORTS_VISION = os.getenv("OLLAMA_SUPPORTS_VISION", "false").lower() not in ("false", "0", "no")

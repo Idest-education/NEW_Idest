@@ -50,3 +50,12 @@ apps/ai-service/.cache/
 
 # e2e screenshots (e2e/idest.spec.ts)
 .screenshots/
+
+# Simulated-user runs
+scripts/user-sim/data/
+backups/
+
+# Claude and logs
+.claude/
+*.log
+

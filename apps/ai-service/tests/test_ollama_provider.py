@@ -88,6 +88,12 @@ async def test_scoring_the_same_essay_twice_cannot_drift(captured):
     assert captured["body"]["options"]["temperature"] == 0
 
 
+async def test_a_looping_reply_is_cut_off(captured):
+    await OllamaScorer().score_essay("t", "task_2", "e")
+
+    assert captured["body"]["options"]["num_predict"] == 2560
+
+
 async def test_the_essay_is_sent_inside_its_delimiters(captured):
     await OllamaScorer().score_essay("Some task", "task_1", "essay body")
 

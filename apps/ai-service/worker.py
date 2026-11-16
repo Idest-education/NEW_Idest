@@ -8,20 +8,33 @@ from config import (
     RABBITMQ_URL,
     RETRY_BASE_SECONDS,
     RETRY_MAX_SECONDS,
+    ROTATION_COOLDOWN_SECONDS,
 )
 from grader import GRADER
-from providers.rotating import PIN_KEY
-from retry import next_delay
+from providers.rotating import PIN_KEY, _is_our_bug
+from retry import BAD_REPLY, next_delay, retry_after_seconds
 from scorer import build_scorer
 from schemas import ScoringJobPayload
 
 logger = logging.getLogger(__name__)
 
+class HandOff(Exception):
+    """This worker's grader cannot take the essay now; another worker should."""
+
+    def __init__(self, reason, pause: float):
+        super().__init__(str(reason))
+        self.pause = pause
+
+
 class ScoringWorker:
-    def __init__(self, rabbitmq_url: str = RABBITMQ_URL, scorer=None):
+    def __init__(self, rabbitmq_url: str = RABBITMQ_URL, scorer=None, peers: int = 0):
         self.rabbitmq_url = rabbitmq_url
         # One provider per process, chosen at startup. Injectable for tests.
         self.scorer = scorer if scorer is not None else build_scorer()
+        # With peers > 0 this is one of several one-grader workers on the queue:
+        # an essay its grader cannot score goes back for another grader, up to
+        # `peers` times, instead of failing here.
+        self.peers = peers
         self.queue_name = "ai_scoring_queue"
         self.result_queue_name = "ai_scoring_results_queue"
         # Injected so tests do not spend the backoff in real time.
@@ -43,7 +56,12 @@ class ScoringWorker:
                 async for message in queue_iter:
                     async with message.process():
                         payload_data = json.loads(message.body.decode())
-                        await self.process_job(channel, payload_data)
+                        handoffs = int((message.headers or {}).get("x-handoffs", 0))
+                        pause = await self.process_job(channel, payload_data, handoffs)
+                    if pause:
+                        # Acked first, so the essay is not held while this grader rests.
+                        logger.info(f"Scoring worker resting {pause:.0f}s before its next essay")
+                        await self.sleep(pause)
         except Exception as e:
             logger.warning(f"RabbitMQ consumer connection error: {e}. Retrying in 5 seconds...")
             await asyncio.sleep(5)
@@ -55,6 +73,7 @@ class ScoringWorker:
         task_type: str,
         essay_text: str,
         task_image_url: str | None = None,
+        may_hand_off: bool = False,
     ) -> dict:
         """Scores one essay, retrying only the failures another call can fix.
 
@@ -71,19 +90,27 @@ class ScoringWorker:
             except Exception as exc:
                 logger.error(f"Scoring attempt {attempt} failed for {submission_id}: {exc}")
 
-                if attempt >= MAX_RETRIES:
-                    return self._failed_result(
-                        f"Maximum retries ({MAX_RETRIES}) exceeded: {exc}"
-                    )
+                if may_hand_off and isinstance(exc, BAD_REPLY):
+                    # A temperature-0 grader repeats the same broken reply; another
+                    # model may not. The grader itself is fine, so no rest.
+                    raise HandOff(exc, 0.0)
 
-                delay = next_delay(
-                    attempt,
-                    exc,
-                    base=RETRY_BASE_SECONDS,
-                    cap=RETRY_MAX_SECONDS,
-                    jitter=self.jitter(),
-                )
+                delay = None
+                if attempt < MAX_RETRIES:
+                    delay = next_delay(
+                        attempt,
+                        exc,
+                        base=RETRY_BASE_SECONDS,
+                        cap=RETRY_MAX_SECONDS,
+                        jitter=self.jitter(),
+                    )
                 if delay is None:
+                    # Another grader would fail on our own bug too, so only the
+                    # provider's trouble is handed on.
+                    if may_hand_off and not _is_our_bug(exc):
+                        raise HandOff(exc, retry_after_seconds(exc) or ROTATION_COOLDOWN_SECONDS)
+                    if attempt >= MAX_RETRIES:
+                        return self._failed_result(f"Maximum retries ({MAX_RETRIES}) exceeded: {exc}")
                     return self._failed_result(f"Not retryable: {exc}")
 
                 logger.info(
@@ -100,12 +127,32 @@ class ScoringWorker:
             "feedback": {"error": reason},
         }
 
-    async def process_job(self, channel, data: dict):
+    async def _hand_off(self, channel, data: dict, handoffs: int, pause: float, reason) -> float:
+        """Puts the job back on the queue for another grader; returns how long to rest."""
+        await channel.default_exchange.publish(
+            aio_pika.Message(
+                body=json.dumps(data).encode(),
+                headers={"x-handoffs": handoffs + 1},
+                delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            ),
+            routing_key=self.queue_name,
+        )
+        logger.warning(f"Handed {data.get('submissionId')} to another grader ({handoffs + 1}/{self.peers}): {reason}")
+        return pause
+
+    async def process_job(self, channel, data: dict, handoffs: int = 0) -> float | None:
+        """Scores one job and publishes its result. Returns seconds to rest when
+        the job was handed to another worker instead."""
         submission_id = data.get("submissionId")
         task_prompt = data.get("taskPrompt", "")
         task_type = data.get("taskType", "task_2")
         essay_text = data.get("essayText", "")
         task_image_url = data.get("taskImageUrl")
+        may_hand_off = handoffs < self.peers
+
+        if may_hand_off and task_image_url and not getattr(self.scorer, "supports_vision", False):
+            # The wrong shape for a chart, not unavailable: no rest needed.
+            return await self._hand_off(channel, data, handoffs, 0.0, "grader cannot read images")
 
         logger.info(f"Processing AI scoring for submission {submission_id}")
 
@@ -113,9 +160,11 @@ class ScoringWorker:
         grader = GRADER.set(data.get("grader"))
         try:
             result = await self.score_with_retries(
-                submission_id, task_prompt, task_type, essay_text, task_image_url
+                submission_id, task_prompt, task_type, essay_text, task_image_url, may_hand_off
             )
             descriptor = result.get("model_descriptor") or self.scorer.descriptor()
+        except HandOff as h:
+            return await self._hand_off(channel, data, handoffs, h.pause, h)
         finally:
             GRADER.reset(grader)
             PIN_KEY.reset(pin)
