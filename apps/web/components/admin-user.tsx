@@ -44,7 +44,9 @@ export function AdminUser({ id }: { id: string }) {
             <span className={`chip ${u.status === "active" ? "chip-ok" : "chip-danger"}`}>{m.adminPortal.userStatus[u.status]}</span>
           </div>
           <section className={styles.tiles} aria-label={t.essays}>
-            {Object.entries(u.counts).map(([key, n]) => (
+            {Object.entries(u.counts)
+              .filter(([key]) => key !== "graders") // graders are hidden
+              .map(([key, n]) => (
               <div key={key} className={styles.tile}>
                 <span className={`${styles.value} num`}>{n}</span>
                 <span className="hint">{t.counts[key]}</span>

@@ -30,7 +30,8 @@ class/assignment LMS is hidden (code and tables kept). Design:
 **Since 2026-10-18:** sign-up asks learner or teacher. Learners (individuals, not center students)
 practise from a public question bank built from every graded prompt and track their band. Teachers
 can share timed exams by link (strict page, flags, auto hand-in) and write custom graders for any
-level in plain words. Design: `docs/superpowers/specs/2026-10-18-learner-exams-graders-design.md`.
+level in plain words. Custom graders are hidden from the UI, admin included, since 2026-12-25 (nav, pickers, help and admin
+removed, `/graders` redirects home); the API, tables and past results are kept. Design: `docs/superpowers/specs/2026-10-18-learner-exams-graders-design.md`.
 
 ## What this file is
 

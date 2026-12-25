@@ -34,7 +34,6 @@ export function AdminModeration() {
     <div className="page">
       <Reports />
       <Exams />
-      <Graders />
     </div>
   );
 }
@@ -187,55 +186,6 @@ function Exams() {
                     ) : (
                       <button className="btn btn-ghost btn-sm" onClick={() => act(() => api.admin.closeExam(e.id))}>
                         {t.closeExam}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {list.data && <Pager page={list.data.page} totalPages={list.data.totalPages} onChange={(page) => setQ((s) => ({ ...s, page }))} />}
-    </section>
-  );
-}
-
-function Graders() {
-  const api = useApi();
-  const t = useT().adminPortal.moderation;
-  const [q, setQ] = useState({ q: "", page: 1 });
-  const list = useLoad(`admin-graders:${q.q}:${q.page}`, () => api.admin.graders({ ...q, limit: PAGE_SIZE }));
-  const { act, error } = useAct(list.reload);
-
-  return (
-    <section className="stack" aria-labelledby="graders-h">
-      <h2 id="graders-h" className={styles.h2}>
-        {t.graders}
-      </h2>
-      <Search id="grader-q" placeholder={t.gradersPlaceholder} onSearch={(s) => setQ({ q: s, page: 1 })} />
-      {(error ?? list.error) && <p className="alert alert-danger" role="alert">{error ?? list.error}</p>}
-      {list.data?.data.length === 0 && <p className="muted">{t.noGraders}</p>}
-      {list.data && list.data.data.length > 0 && (
-        <div className={styles.scroll}>
-          <table className={styles.table}>
-            <tbody>
-              {list.data.data.map((g) => (
-                <tr key={g.id}>
-                  <td className={styles.wrap}>
-                    <strong>{g.name}</strong>
-                    {g.latest && <span className={`${styles.clip} muted`}>{g.latest.brief}</span>}
-                    <span className="hint">
-                      <Link href={`/admin/users/${g.owner.id}`}>{g.owner.email}</Link>
-                      {g.latest && ` · ${g.latest.level} · v${g.latest.version}`} · {shortDate(g.createdAt)}
-                    </span>
-                  </td>
-                  <td>
-                    {g.archivedAt ? (
-                      <span className="chip">{t.archived}</span>
-                    ) : (
-                      <button className="btn btn-ghost btn-sm" onClick={() => act(() => api.admin.archiveGrader(g.id))}>
-                        {t.archive}
                       </button>
                     )}
                   </td>

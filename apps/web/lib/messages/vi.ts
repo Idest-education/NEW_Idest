@@ -567,7 +567,6 @@ export const vi: Messages = {
           "Bấm Chấm và chờ khoảng một phút.",
         ],
         tips: [
-          "Giáo viên có thể chọn bộ chấm riêng ở menu Bộ chấm cạnh nút Chấm.",
           "Dòng chữ dưới khung cho biết hôm nay bạn còn chấm được bao nhiêu bài.",
         ],
       },
@@ -633,7 +632,7 @@ export const vi: Messages = {
           "Đặt tên dễ nhận ra, ví dụ \"Lớp B, tuần 6\".",
           "Chọn Task 1 hoặc Task 2 và gõ đề bài.",
           "Thả file vào: ảnh, PDF, Word hoặc Excel, tối đa 30 file.",
-          "Chọn bộ chấm nếu bạn có bộ riêng, rồi bấm Tạo lô bài.",
+          "Bấm Tạo lô bài.",
         ],
         tips: ["File Excel mỗi dòng một bài là tốt nhất: bạn nhận lại đúng file đó kèm cột điểm."],
       },

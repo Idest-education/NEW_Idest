@@ -7,7 +7,6 @@ import { taskLabel } from "../lib/format";
 import { useT } from "../lib/i18n";
 import { useApi, useLoad } from "../lib/use-api";
 import { ChartPicker } from "./composer-parts";
-import { GraderPicker } from "./grader-picker";
 import { Icon } from "./icon";
 import styles from "./new-exam.module.css";
 
@@ -25,7 +24,6 @@ export function NewExam() {
   const [minutes, setMinutes] = useState<number | null>(null);
   const [autoSubmit, setAutoSubmit] = useState(true);
   const [limit, setLimit] = useState(3);
-  const [graderId, setGraderId] = useState("");
   const [sources, setSources] = useState<Record<TaskType, Source>>({
     task_1: { kind: "bank", question: null },
     task_2: { kind: "bank", question: null },
@@ -60,7 +58,6 @@ export function NewExam() {
         title: title.trim(),
         durationMinutes: duration,
         violationLimit: autoSubmit ? limit : undefined,
-        graderId: graderId || undefined,
         ...fields,
       });
       router.push(`/exams/${exam.id}`);
@@ -142,7 +139,6 @@ export function NewExam() {
           </p>
         )}
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          <GraderPicker value={graderId} onChange={setGraderId} />
           <button className="btn btn-primary" disabled={busy}>
             <Icon name="link" /> {busy ? t.creating : t.create}
           </button>

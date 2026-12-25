@@ -570,7 +570,6 @@ export const en = {
           "Press Grade and wait about a minute.",
         ],
         tips: [
-          "Teachers can pick their own grader with the Grader menu next to the Grade button.",
           "The counter under the box shows how many gradings you have left today.",
         ],
       },
@@ -642,7 +641,7 @@ export const en = {
           "Give the batch a name you will recognise, for example \"Class B, week 6\".",
           "Choose Task 1 or Task 2 and type the question.",
           "Drop in the files: photos, PDF, Word or Excel, up to 30.",
-          "Pick a grader if you made your own, then press Start a batch.",
+          "Press Start a batch.",
         ],
         tips: ["An Excel file with one essay per row works best: you get it back with the scores added."],
       },

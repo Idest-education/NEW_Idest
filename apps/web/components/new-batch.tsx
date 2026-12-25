@@ -6,7 +6,6 @@ import { describeError, type TaskType } from "../lib/api";
 import { useApi } from "../lib/use-api";
 import { useT } from "../lib/i18n";
 import { ChartPicker, DropZone, pastedImage, TaskToggle } from "./composer-parts";
-import { GraderPicker } from "./grader-picker";
 import { useToast } from "./toast";
 import { Icon } from "./icon";
 import { useAccount } from "./session";
@@ -21,7 +20,6 @@ export function NewBatch() {
   const [prompt, setPrompt] = useState("");
   const [chart, setChart] = useState<File | null>(null);
   const [files, setFiles] = useState<File[]>([]);
-  const [graderId, setGraderId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -50,7 +48,6 @@ export function NewBatch() {
         taskType,
         taskPrompt: prompt.trim(),
         taskImage: taskType === "task_1" && chart ? chart : undefined,
-        graderId: graderId || undefined,
       });
       batchId = batch.id;
       await api.addFiles(batch.id, files);
@@ -113,7 +110,6 @@ export function NewBatch() {
             {t.files(files.length)}
           </span>
           <span className={styles.spacer} />
-          <GraderPicker value={graderId} onChange={setGraderId} />
           <button type="submit" className={`btn btn-primary ${styles.send}`} disabled={busy}>
             {busy ? <Icon name="progress_activity" className={styles.spin} /> : <Icon name="arrow_upward" />}
             {busy ? t.uploading : t.start}
