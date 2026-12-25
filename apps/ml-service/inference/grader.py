@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
 import time
-from typing import Any, Dict, Tuple
+from pathlib import Path
+from typing import Any, Dict, Optional, Tuple
 
 from data.prepare import SYSTEM_PROMPT, build_user_prompt
 from models.loader import model_manager
@@ -20,6 +22,39 @@ from schemas.grading import (
 logger = logging.getLogger(__name__)
 
 JSON_BLOCK_PATTERN = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.DOTALL)
+TRAILING_COMMA = re.compile(r",(\s*[}\]])")
+
+
+def _loads(text: str) -> Dict[str, Any]:
+    """json.loads, then once more without trailing commas: the 3B base model writes `"x",\n }` in ~1 of 3 replies."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return json.loads(TRAILING_COMMA.sub(r"\1", text))
+
+
+# The base model was never fine-tuned, so it needs explicit length rules and a worked
+# example to write real feedback. An adapter keeps the prompt it was trained on.
+DETAILED_PROMPT = SYSTEM_PROMPT + """
+
+Length rules (mandatory):
+- Each criterion "comment": 2-3 sentences (at least 30 words) of specific advice for THIS essay.
+- Each criterion "evidence": 2-3 exact quotes copied from the essay.
+- "sentence_feedback": at least 3 items, each quoting an exact sentence and giving a corrected rewrite.
+- Overall "comment": 4-6 sentences covering strengths and the top priorities.
+Never use generic phrases like "Work towards expanding precision".
+
+Example of the required level of detail (for a different essay):
+""" + (Path(__file__).parent / "detailed_example.json").read_text()
+
+
+def serving_prompt(adapter_path: Optional[str]) -> Tuple[str, int]:
+    """System prompt and max_tokens for the loaded model: training prompt with an adapter, detailed one without."""
+    return (SYSTEM_PROMPT, 1500) if adapter_path else (DETAILED_PROMPT, 2500)
+
+
+def prompt_sha256(system_prompt: str) -> str:
+    return hashlib.sha256(system_prompt.encode()).hexdigest()
 
 
 def extract_json_from_text(text: str) -> Dict[str, Any]:
@@ -30,13 +65,13 @@ def extract_json_from_text(text: str) -> Dict[str, Any]:
     match = JSON_BLOCK_PATTERN.search(clean)
     if match:
         try:
-            return json.loads(match.group(1))
+            return _loads(match.group(1))
         except json.JSONDecodeError:
             pass
 
     # Try direct parse
     try:
-        return json.loads(clean)
+        return _loads(clean)
     except json.JSONDecodeError:
         pass
 
@@ -46,7 +81,7 @@ def extract_json_from_text(text: str) -> Dict[str, Any]:
     if start != -1 and end != -1 and end > start:
         candidate = clean[start : end + 1]
         try:
-            return json.loads(candidate)
+            return _loads(candidate)
         except json.JSONDecodeError:
             pass
 
@@ -74,13 +109,13 @@ def grade_essay(request: GradeEssayRequest) -> GradeEssayResponse:
         word_count=word_count,
     )
 
-    full_prompt = build_chatml_prompt(SYSTEM_PROMPT, user_prompt)
-
     # If specific model_version requested, switch if needed
     if request.model_version and request.model_version != model_manager.get_info().get("adapter_path"):
         model_manager.load(adapter_path=request.model_version)
 
-    raw_output = model_manager.generate(full_prompt, max_tokens=1500, temperature=0.1)
+    system_prompt, max_tokens = serving_prompt(model_manager.get_info().get("adapter_path"))
+    full_prompt = build_chatml_prompt(system_prompt, user_prompt)
+    raw_output = model_manager.generate(full_prompt, max_tokens=max_tokens, temperature=0.1)
 
     try:
         parsed_dict = extract_json_from_text(raw_output)
@@ -143,4 +178,6 @@ def grade_essay(request: GradeEssayRequest) -> GradeEssayResponse:
         feedback=feedback,
         model_version=str(model_version),
         execution_time_ms=round(elapsed_ms, 2),
+        raw_output=parsed_dict,
+        prompt_sha256=prompt_sha256(system_prompt),
     )

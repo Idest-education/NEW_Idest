@@ -43,6 +43,7 @@ from config import (
 )
 from providers import (
     GeminiScorer,
+    MLServiceScorer,
     OllamaScorer,
     OpenAICompatibleScorer,
     RevisingScorer,
@@ -63,8 +64,10 @@ GEMINI = "gemini"
 # host, because the same weights served two ways are two graders.
 CN = "cn"
 OLLAMA = "ollama"
+# The fine-tuned Qwen in apps/ml-service.
+ML = "ml"
 STUB = "stub"
-PROVIDERS = (ROTATE, OPENAI, GEMINI, CN, OLLAMA, STUB)
+PROVIDERS = (ROTATE, OPENAI, GEMINI, CN, OLLAMA, ML, STUB)
 
 # The graders the rotation draws from, in the order it first tries them.
 ROTATION = (OPENAI, GEMINI, CN)
@@ -122,6 +125,8 @@ def _build_one(name: str) -> Scorer | None:
         scorer = GeminiScorer(api_key=GEMINI_API_KEY)
     elif name == OLLAMA:
         scorer = OllamaScorer()
+    elif name == ML:
+        scorer = MLServiceScorer()
     elif name == STUB:
         return StubScorer()
     else:
@@ -140,7 +145,8 @@ def _wrap(scorer: Scorer, name: str, cache_enabled: bool, cache_dir: str, min_se
     """
     if name in METERED and min_seconds > 0:
         scorer = ThrottledScorer(scorer, RateLimiter(min_seconds))
-    if name != STUB:
+    # The fine-tuned model has no moderation prompt; a second reading would repeat the first.
+    if name not in (STUB, ML):
         scorer = RevisingScorer(scorer)
     if cache_enabled:
         scorer = CachedScorer(scorer, ScoringCache(cache_dir, enabled=True))

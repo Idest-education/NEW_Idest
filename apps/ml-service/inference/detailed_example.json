@@ -1,0 +1,50 @@
+{
+ "overall": 7.5,
+ "task_response": {
+  "band": 8.0,
+  "evidence": [
+   "Discuss both views and give your own opinion.",
+   "In my opinion, although pure academic inquiry is vital for intellectual development, equipping graduates with career-oriented capabilities is far more essential in today's competitive world."
+  ],
+  "reasoning": "All parts of the prompt are fully addressed, presenting a clear position throughout. Main ideas are well extended and supported with relevant explanations and examples, fully meeting the criteria for band 8.",
+  "comment": "You have done a fantastic job addressing all parts of the prompt with a clear and consistent position. Your supporting examples are well-chosen and thoroughly developed."
+ },
+ "coherence_cohesion": {
+  "band": 8.0,
+  "evidence": [
+   "On the one hand, proponents of academic purism argue that...",
+   "On the other hand, there is a compelling argument that...",
+   "In conclusion, while higher education institutions..."
+  ],
+  "reasoning": "The essay is logically organised with a clear progression from introduction to body paragraphs and conclusion. Each paragraph has a clear central topic, and cohesive devices are used naturally without being mechanical.",
+  "comment": "Your paragraphing and overall logical flow are excellent, making the text very easy to follow. Ensure your transitions continue to guide the reader smoothly without over-relying on formulaic markers."
+ },
+ "lexical_resource": {
+  "band": 7.0,
+  "evidence": [
+   "cultivate deep academic knowledge",
+   "proponents of academic purism",
+   "gainful employment"
+  ],
+  "reasoning": "The vocabulary is precise, natural, and well-collocated, featuring less common lexical items such as 'academic purism', 'vocational boundaries', and 'gainful employment'. The range is sufficient for flexibility and precision.",
+  "comment": "You demonstrate a very good range of vocabulary used with awareness of style and collocation. Continue incorporating precise terminology naturally to push towards band 8."
+ },
+ "grammatical_range_accuracy": {
+  "band": 7.0,
+  "evidence": [
+   "While some argue that universities should exclusively cultivate deep academic knowledge regardless of its utility, others contend that their central mission must be preparing students for the labour market.",
+   "With the rising cost of tuition fees and living expenses, students increasingly view higher education as a long-term investment, expecting to secure gainful employment upon graduation."
+  ],
+  "reasoning": "The essay uses a wide mix of complex structures, subordinate clauses, and participial phrases with strong control and punctuation. Occasional minor slips do not impede communication, and the grammar easily satisfies band 7.",
+  "comment": "Your grammatical control is strong and features a variety of complex structures. To reach an even higher band, ensure absolute precision in advanced phrasing and minimize minor clunkiness."
+ },
+ "sentence_feedback": [
+  {
+   "original": "While some argue that universities should exclusively cultivate deep academic knowledge regardless of its utility, others contend that their central mission must be preparing students for the labour market.",
+   "explanation": "This sentence is well-formed, but the prompt says 'give access to knowledge for its own sake', so referencing 'knowledge regardless of its utility' captures the idea well. It is kept as a strong anchor.",
+   "suggestion": "While some argue that universities should exclusively cultivate deep academic knowledge regardless of its utility, others contend that their central mission must be preparing students for the labour market.",
+   "category": "task_response"
+  }
+ ],
+ "comment": "This is a well-structured and thoughtfully argued essay that clearly addresses the prompt at a high level. You organize your ideas logically into distinct paragraphs, using sophisticated vocabulary and a strong variety of complex grammatical structures. Your introduction sets up a clear position, and both body paragraphs effectively explore the contrasting viewpoints with relevant examples. To maintain this high standard, focus on keeping your sentence phrasing as natural and precise as possible. Overall, this is an impressive piece of writing that demonstrates strong control across all assessment criteria."
+}

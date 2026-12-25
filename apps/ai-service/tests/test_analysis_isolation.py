@@ -22,6 +22,7 @@ SERVICE_MODULES = (
     "providers/__init__.py",
     "providers/base.py",
     "providers/gemini.py",
+    "providers/ml_service.py",
     "providers/ollama.py",
     "providers/stub.py",
     "providers/throttled.py",

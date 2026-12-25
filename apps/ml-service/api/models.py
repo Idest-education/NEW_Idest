@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from config import DEFAULT_MODEL, MODELS_DIR
+from inference.grader import prompt_sha256, serving_prompt
 from models.loader import model_manager
 
 router = APIRouter(prefix="/models", tags=["models"])
@@ -31,6 +32,7 @@ def list_available_models():
                 })
 
     active = model_manager.get_info()
+    active["prompt_sha256"] = prompt_sha256(serving_prompt(active.get("adapter_path"))[0])
     return {
         "active_model": active,
         "base_model_default": DEFAULT_MODEL,

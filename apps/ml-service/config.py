@@ -14,5 +14,8 @@ DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "mlx-community/Qwen2.5-3B-Instruct-4b
 MODELS_DIR = Path(os.getenv("MODELS_DIR", str(BASE_DIR / "models_store")))
 DATA_DIR = Path(os.getenv("DATA_DIR", str(BASE_DIR / "data_store")))
 RUNS_DIR = Path(os.getenv("RUNS_DIR", str(BASE_DIR / "runs")))
+# LoRA adapter loaded with DEFAULT_MODEL on first use; empty means the bare base model.
+_adapter = os.getenv("DEFAULT_ADAPTER", "")
+DEFAULT_ADAPTER = str(BASE_DIR / _adapter) if _adapter else ""
 
 ACTIVE_MODEL_KEY = "active_model"

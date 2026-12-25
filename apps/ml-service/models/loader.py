@@ -6,7 +6,7 @@ from typing import Any, Dict, Optional, Tuple
 import mlx_lm
 from mlx_lm.sample_utils import make_sampler
 
-from config import DEFAULT_MODEL
+from config import DEFAULT_ADAPTER, DEFAULT_MODEL
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ class ModelManager:
         self._model = None
         self._tokenizer = None
         self._model_name = DEFAULT_MODEL
-        self._adapter_path: Optional[str] = None
+        self._adapter_path: Optional[str] = DEFAULT_ADAPTER or None
         self._model_lock = threading.Lock()
         self._initialized = True
 
@@ -48,7 +48,7 @@ class ModelManager:
 
     def ensure_loaded(self) -> None:
         if self._model is None or self._tokenizer is None:
-            self.load()
+            self.load(adapter_path=self._adapter_path)
 
     def generate(self, prompt: str, max_tokens: int = 1500, temperature: float = 0.2) -> str:
         self.ensure_loaded()

@@ -83,3 +83,7 @@ class GradeEssayResponse(BaseModel):
     feedback: dict
     model_version: str
     execution_time_ms: float
+    # The model's own JSON before defaults fill gaps ({} when unparseable), so callers can reject bad output.
+    raw_output: dict = Field(default_factory=dict)
+    # Which system prompt produced this result; the base model and an adapter use different ones.
+    prompt_sha256: str = ""

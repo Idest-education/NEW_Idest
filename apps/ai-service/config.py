@@ -61,6 +61,10 @@ OLLAMA_NUM_PREDICT = int(os.getenv("OLLAMA_NUM_PREDICT", "2560"))
 # vision model (e.g. qwen2.5vl) is the one actually pulled.
 OLLAMA_SUPPORTS_VISION = os.getenv("OLLAMA_SUPPORTS_VISION", "false").lower() not in ("false", "0", "no")
 
+# The fine-tuned Qwen served by apps/ml-service (LLM_PROVIDER=ml). Local MLX, so one essay can take minutes.
+ML_SERVICE_URL = os.getenv("ML_SERVICE_URL", "http://localhost:8001")
+ML_SERVICE_TIMEOUT_SECONDS = float(os.getenv("ML_SERVICE_TIMEOUT_SECONDS", "600.0"))
+
 # Reuses a stored result when the same grader already scored the same essay
 # against the same prompt. Demos and dev reruns stop costing calls.
 SCORING_CACHE_ENABLED = os.getenv("SCORING_CACHE_ENABLED", "true").lower() not in (
