@@ -13,6 +13,7 @@ import {
 } from "../lib/api";
 import { countWords, taskLabel } from "../lib/format";
 import { useT } from "../lib/i18n";
+import { readStore, writeStore } from "../lib/storage";
 import { useApi, useLoad } from "../lib/use-api";
 import { Icon } from "./icon";
 import { Mascot } from "./mascot";
@@ -28,22 +29,8 @@ const AUTOSAVE_MS = 15_000;
 const LEFT_DEBOUNCE_MS = 1500;
 const MIN_WORDS = { task_1: 150, task_2: 250 } as const;
 
+// Without storage a reload starts a new attempt, which the teacher sees as a second row.
 const storeKey = (token: string) => `exam-attempt:${token}`;
-const read = (k: string) => {
-  try {
-    return localStorage.getItem(k);
-  } catch {
-    return null;
-  }
-};
-const write = (k: string, v: string | null) => {
-  try {
-    if (v === null) localStorage.removeItem(k);
-    else localStorage.setItem(k, v);
-  } catch {
-    // Private mode: a reload starts a new attempt, which the teacher sees as a second row.
-  }
-};
 const clock = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -60,7 +47,7 @@ export function ExamTaker({ token }: { token: string }) {
 
   // A reloaded page picks the attempt back up; the reload itself is flagged.
   useEffect(() => {
-    const id = read(storeKey(token));
+    const id = readStore(storeKey(token));
     if (!id) {
       setResuming(false);
       return;
@@ -73,7 +60,7 @@ export function ExamTaker({ token }: { token: string }) {
         if (!a.submittedAt) await api.flagAttempt(id, [{ type: "reload", at: new Date().toISOString() }]).catch(() => null);
         setAttempt(a.submittedAt ? a : await api.attempt(id));
       })
-      .catch(() => write(storeKey(token), null))
+      .catch(() => writeStore(storeKey(token), null))
       .finally(() => live && setResuming(false));
     return () => {
       live = false;
@@ -81,7 +68,7 @@ export function ExamTaker({ token }: { token: string }) {
   }, [api, token]);
 
   if (resuming) return <Centered><Mascot mood="busy" size={80} /></Centered>;
-  if (attempt?.submittedAt) return <Done attempt={attempt} onLeave={() => write(storeKey(token), null)} />;
+  if (attempt?.submittedAt) return <Done attempt={attempt} onLeave={() => writeStore(storeKey(token), null)} />;
   if (attempt) return <Writing attempt={attempt} onDone={setAttempt} />;
   if (preview.error && !preview.data)
     return (
@@ -96,7 +83,7 @@ export function ExamTaker({ token }: { token: string }) {
       token={token}
       preview={preview.data}
       onStart={(a) => {
-        write(storeKey(token), a.id);
+        writeStore(storeKey(token), a.id);
         setAttempt(a);
       }}
     />

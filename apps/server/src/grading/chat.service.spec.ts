@@ -31,7 +31,7 @@ function setup(owner: { ownerId: string | null; clientHash: string | null }, tur
     ownerOf: (c: Caller) => c.user?.id ?? null,
     result: vi.fn().mockResolvedValue(GRADED),
   };
-  return { prisma, rabbitmq, grading, service: new ChatService(prisma as never, rabbitmq as never, grading as never) };
+  return { prisma, rabbitmq, grading, service: new ChatService(prisma as never, rabbitmq as never, grading as never, { weakAreas: vi.fn().mockResolvedValue([]) } as never) };
 }
 
 const turn = (status: ChatTurnStatus, answer: string | null = null) => ({ question: 'Q', answer, status });

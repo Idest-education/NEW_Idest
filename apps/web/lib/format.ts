@@ -1,4 +1,4 @@
-import type { CriterionKey, Scores, TaskType } from "./api";
+import type { CriterionKey, Scores, SubmissionStatus, TaskType } from "./api";
 import { dateLocale } from "./locale";
 
 export const band = (n: number | null | undefined) => (typeof n === "number" ? n.toFixed(1) : "—");
@@ -110,4 +110,10 @@ export function pageOf<T>(items: T[], page: number) {
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const current = Math.min(Math.max(1, page), totalPages);
   return { items: items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE), page: current, totalPages };
+}
+
+/** The next essay in a batch still waiting for the teacher: after `id` in list order, then from the top. */
+export function nextToReview<T extends { id: string; status: SubmissionStatus }>(items: T[], id: string): T | undefined {
+  const at = items.findIndex((i) => i.id === id);
+  return [...items.slice(at + 1), ...items.slice(0, Math.max(0, at))].find((i) => i.status !== "published" && !isWorking(i.status));
 }

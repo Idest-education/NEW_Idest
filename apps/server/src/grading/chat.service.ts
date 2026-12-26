@@ -8,10 +8,11 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { ChatTurnStatus, Prisma, SubmissionSource } from '@prisma/client';
+import { ChatTurnStatus, Prisma, Role, SubmissionSource } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RabbitMQService, type ChatResultMessage } from '../rabbitmq/rabbitmq.service.js';
 import { GradingService, type Caller } from './grading.service.js';
+import { SkillsService } from '../skills/skills.service.js';
 
 /** Questions per graded essay. Failed answers do not count. */
 export const CHAT_LIMIT = { anonymous: 1, signedIn: 5 };
@@ -29,6 +30,7 @@ export class ChatService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly rabbitmq: RabbitMQService,
     private readonly grading: GradingService,
+    private readonly skills: SkillsService,
   ) {}
 
   async onModuleInit() {
@@ -103,6 +105,9 @@ export class ChatService implements OnModuleInit {
       return { turn: created, history: answered.map((t) => ({ question: t.question, answer: t.answer! })) };
     });
 
+    // Optional colour for the answer; a failure here must not stop the question.
+    const focus =
+      caller.user?.role === Role.learner ? await this.skills.weakAreas(caller.user.id).catch(() => []) : [];
     const sent = await this.rabbitmq.publishChatJob({
       turnId: turn.id,
       taskType: graded.taskType,
@@ -112,6 +117,7 @@ export class ChatService implements OnModuleInit {
       result: graded.result,
       history,
       question,
+      ...(focus.length ? { focus } : {}),
     });
     if (!sent) {
       // Failed turns do not count against the cap, so the question can be asked again.

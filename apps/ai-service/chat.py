@@ -46,8 +46,10 @@ def build_chat_prompt(job: dict) -> str:
     history = "\n".join(
         f"Candidate: {t['question']}\nIo: {t['answer']}" for t in job.get("history", []) if t.get("answer")
     )
+    focus = job.get("focus")
     return (
-        f"Task Type: {job.get('taskType')}\nTask question:\n<<<TASK>>>\n{job.get('taskPrompt', '')}\n<<<END_TASK>>>\n"
+        (f"This candidate often makes these mistakes; point them out where the question allows: {'; '.join(focus)}\n" if focus else "")
+        + f"Task Type: {job.get('taskType')}\nTask question:\n<<<TASK>>>\n{job.get('taskPrompt', '')}\n<<<END_TASK>>>\n"
         f"Word count: {job.get('wordCount')}\n"
         f"Essay:\n<<<STUDENT_ESSAY>>>\n{job.get('essayText', '')}\n<<<END_STUDENT_ESSAY>>>\n"
         f"Assessment ({'teacher' if result.get('by') == 'teacher' else 'AI'}):\n<<<ASSESSMENT>>>\n"

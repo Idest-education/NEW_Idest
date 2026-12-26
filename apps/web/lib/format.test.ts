@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandTone, bandWord, groupByDate, markPhrases, overallFrom, pageOf } from "./format";
+import { bandTone, bandWord, groupByDate, markPhrases, nextToReview, overallFrom, pageOf } from "./format";
 
 const s = (a: number, b: number, c: number, d: number) => ({
   task_response: a,
@@ -63,5 +63,16 @@ describe("pageOf", () => {
     expect(pageOf(items, 3).items).toEqual([30]);
     expect(pageOf(items, 9).page).toBe(3);
     expect(pageOf([], 1)).toEqual({ items: [], page: 1, totalPages: 1 });
+  });
+});
+
+describe("nextToReview", () => {
+  const items = (["scored", "published", "queued", "under_review"] as const).map((status, i) => ({ id: `e${i}`, status }));
+  it("skips finalized and unscored essays, and wraps to the top", () => {
+    expect(nextToReview(items, "e0")?.id).toBe("e3");
+    expect(nextToReview(items, "e3")?.id).toBe("e0");
+  });
+  it("never offers the current essay", () => {
+    expect(nextToReview([items[0]!, items[1]!], "e0")).toBeUndefined();
   });
 });

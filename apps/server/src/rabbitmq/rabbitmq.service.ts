@@ -105,6 +105,47 @@ export interface ChatJobPayload {
   /** Earlier answered turns on the same essay, oldest first. */
   history: { question: string; answer: string }[];
   question: string;
+  /** A signed-in learner's recurring weak areas, so the tutor can point at them. */
+  focus?: string[];
+}
+
+/** Learner skills work: read one essay for patterns, or describe how a learner writes. */
+export type SkillsJobPayload =
+  | {
+      kind: 'analyse';
+      submissionId: string;
+      taskType: string;
+      taskPrompt: string;
+      essayText: string;
+      scores: unknown;
+      parts: { key: string; question: string }[];
+      errorSkills: { key: string; description: string }[];
+    }
+  | {
+      kind: 'describe';
+      ownerId: string;
+      submissionIds: string[];
+      facts: string[];
+      quotes: string[];
+    };
+
+export interface SkillsResultMessage {
+  kind: 'analyse' | 'describe';
+  status: 'completed' | 'failed';
+  submissionId?: string;
+  ownerId?: string;
+  submissionIds?: string[];
+  ratings?: { part: string; score: number; quote?: string }[];
+  errors?: { skill: string; quote: string; hint: string; fix: string }[];
+  description?: { en: string; vi: string };
+  modelDescriptor?: {
+    modelName: string;
+    modelVersion: string;
+    provider: string;
+    taskType: string;
+    configuration: Record<string, unknown>;
+  };
+  error?: string;
 }
 
 export interface GraderJobPayload {
@@ -167,6 +208,8 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
   private readonly chatResultQueueName = 'ai_chat_results_queue';
   private readonly graderQueueName = 'ai_grader_queue';
   private readonly graderResultQueueName = 'ai_grader_results_queue';
+  private readonly skillsQueueName = 'ai_skills_queue';
+  private readonly skillsResultQueueName = 'ai_skills_results_queue';
 
   constructor(
     private readonly configService: ConfigService,
@@ -199,6 +242,8 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
       await ch.assertQueue(this.chatResultQueueName, { durable: true });
       await ch.assertQueue(this.graderQueueName, { durable: true });
       await ch.assertQueue(this.graderResultQueueName, { durable: true });
+      await ch.assertQueue(this.skillsQueueName, { durable: true });
+      await ch.assertQueue(this.skillsResultQueueName, { durable: true });
       this.isConnected = true;
       this.logger.log(`Connected to RabbitMQ at ${redactAmqpUrl(url)}`);
     } catch (err) {
@@ -269,6 +314,15 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
 
   async publishChatJob(payload: ChatJobPayload): Promise<boolean> {
     return this.publish(this.chatQueueName, payload, `chat job for turn ${payload.turnId}`);
+  }
+
+  async publishSkillsJob(payload: SkillsJobPayload): Promise<boolean> {
+    const label = payload.kind === 'analyse' ? `skills of submission ${payload.submissionId}` : `profile of ${payload.ownerId}`;
+    return this.publish(this.skillsQueueName, payload, label);
+  }
+
+  async consumeSkillsResults(handler: (message: SkillsResultMessage) => Promise<void>) {
+    await this.consume(this.skillsResultQueueName, handler);
   }
 
   async consumeScoringResults(handler: (message: any) => Promise<void>) {

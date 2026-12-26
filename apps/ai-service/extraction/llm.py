@@ -154,6 +154,7 @@ class Throttled:
         self.inner = inner
         self.limiter = limiter
         self.name = inner.name
+        self.model = getattr(inner, "model", inner.name)
 
     async def transcribe(self, images: list[Image]) -> PageTranscript:
         await self.limiter.acquire()

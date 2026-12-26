@@ -11,6 +11,7 @@ SERVICE_MODULES = (
     "chat.py",
     "grader.py",
     "grader_builder.py",
+    "skills.py",
     "scorer.py",
     "schemas.py",
     "config.py",

@@ -23,6 +23,7 @@ import { GradersModule } from './graders/graders.module.js';
 import { ExamsModule } from './exams/exams.module.js';
 import { PlatformModule } from './platform/platform.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { SkillsModule } from './skills/skills.module.js';
 import { ClerkAuthGuard } from './auth/clerk-auth.guard.js';
 import { RolesGuard } from './auth/roles.guard.js';
 import { AllExceptionsFilter } from './auth/auth.exception-filter.js';
@@ -57,6 +58,7 @@ import { AppService } from './app.service.js';
     ExamsModule,
     PlatformModule,
     AdminModule,
+    SkillsModule,
   ],
   controllers: [AppController],
   providers: [

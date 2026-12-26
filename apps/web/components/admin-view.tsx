@@ -55,19 +55,12 @@ export function AdminView() {
       {!o && !overview.error && <div className="skeleton" style={{ height: 200 }} />}
       {o && (
         <>
-          <section aria-label={t.agreement} className={styles.tiles}>
+          <section aria-label={t.title} className={styles.tiles}>
             <Tile label={t.finalized} value={String(o.totals.publishedCount)} />
-            <Tile label={t.withEdit} value={String(o.totals.submissionsWithRevision)} />
-            <Tile label={t.changedBand} value={pct(o.agreement.overrideRate)} />
-            <Tile label={t.tagged} value={pct(o.process.reasonTaggedRate)} />
-            <Tile label={t.reviewTime} value={secs(o.process.meanReviewDurationSeconds)} />
-          </section>
-          <section aria-label={t.scoring} className={styles.tiles}>
             <Tile label={t.attempts} value={String(o.scoring.attempts)} />
-            <Tile label={t.failureRate} value={pct(o.scoring.failureRate)} />
-            <Tile label={t.retries} value={String(o.scoring.retries)} />
             <Tile label={t.queueTime} value={secs(o.scoring.meanQueueLatencySeconds)} />
-            <Tile label={t.scoreTime} value={secs(o.scoring.meanScoringLatencySeconds)} />
+            <Tile label={t.userCount} value={String(o.totals.usersCount ?? 0)} />
+            <Tile label={t.questionCount} value={String(o.totals.questionsCount ?? 0)} />
           </section>
           <section className="card stack">
             <h2 className={styles.h2}>{t.gap}</h2>

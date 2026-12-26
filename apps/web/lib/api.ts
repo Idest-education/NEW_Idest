@@ -1,5 +1,6 @@
 import { messages } from "./locale";
 import type { ProgressPoint } from "./progress";
+import type { LearnerProfile, SkillNote } from "./skills";
 
 // Typed client for the Idest server API. Every call goes through `request`, which
 // attaches the Clerk session token and turns error bodies into an ApiError.
@@ -379,7 +380,12 @@ export interface Ticket {
   attachments?: { id: string; title?: string; url: string; thumbnailUrl?: string }[];
 }
 export interface AnalyticsOverview {
-  totals: { submissionsWithRevision: number; publishedCount: number };
+  totals: {
+    submissionsWithRevision: number;
+    publishedCount: number;
+    usersCount?: number;
+    questionsCount?: number;
+  };
   agreement: {
     rowsWithAiBaseline: number;
     overrideCount: number;
@@ -691,6 +697,8 @@ export function createApi(getToken: GetToken, base = API_URL, fetcher: typeof fe
     submitAttempt: (id: string, answers: ExamAnswers) =>
       call<ExamAttempt>("POST", `/exams/attempts/${id}/submit`, { json: answers }),
     progress: () => call<ProgressPoint[]>("GET", "/grade/progress"),
+    skillProfile: () => call<LearnerProfile>("GET", "/skills/profile"),
+    skillNote: (id: string) => call<SkillNote>("GET", `/skills/note/${id}`),
     mine: (page = 1, limit = 50) => call<Page<MyGrading>>("GET", `/grade/mine?page=${page}&limit=${limit}`),
 
     batches: () => call<BatchSummary[]>("GET", "/batches"),

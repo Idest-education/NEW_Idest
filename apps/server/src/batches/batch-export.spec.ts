@@ -100,6 +100,16 @@ describe('buildBatchWorkbook', () => {
     expect(scoreColumns(null)[1][0]).toBe('Task Response');
   });
 
+  it('adds the student link column once an essay is finalized', async () => {
+    const link = 'https://idest.test/r/s1';
+    const out = await read(
+      await buildBatchWorkbook(null, [], [item(0, { final: true, link }), item(1, { link: null })]),
+    );
+    const sheet = out.getWorksheet('Results')!;
+    const col = sheet.columnCount;
+    expect([1, 2, 3].map((r) => sheet.getRow(r).getCell(col).value)).toEqual(['Student link', link, null]);
+  });
+
   it('adds the exam flags column only for exam batches', () => {
     expect(scoreColumns(null).map(([t]) => t)).not.toContain('Exam flags');
     const [title, read] = scoreColumns(null, true).at(-1)!;

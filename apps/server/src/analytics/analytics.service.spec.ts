@@ -47,7 +47,7 @@ describe('AnalyticsService.getOverview', () => {
         },
       ])
       .mockResolvedValueOnce([
-        { attempts: 5, completions: 4, failures: 1, retries: 1, failure_rate: 0.2 },
+        { attempts: 5, completions: 4, failures: 1, retries: 1, failure_rate: 0.2, users_count: 42, questions_count: 10 },
       ]);
 
     const result = await service.getOverview();
@@ -55,6 +55,8 @@ describe('AnalyticsService.getOverview', () => {
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     expect(result.totals.submissionsWithRevision).toBe(5);
     expect(result.totals.publishedCount).toBe(3);
+    expect(result.totals.usersCount).toBe(42);
+    expect(result.totals.questionsCount).toBe(10);
     expect(result.agreement.rowsWithAiBaseline).toBe(4);
     expect(result.agreement.overrideRate).toBe(0.75);
     expect(result.agreement.meanAbsDelta.overall).toBe(0.5);

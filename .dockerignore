@@ -12,5 +12,7 @@ coverage
 .env.local
 apps/ai-service/venv
 apps/ai-service/__pycache__
+apps/ml-service
+backups
 .playwright-mcp
 out

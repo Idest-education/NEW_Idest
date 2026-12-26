@@ -10,6 +10,7 @@ import { useToast } from "./toast";
 import { useApi, useLoad } from "../lib/use-api";
 import { progressOf } from "./batches-view";
 import { DropZone } from "./composer-parts";
+import { CopyStudentLink } from "./copy-link";
 import { Icon } from "./icon";
 import { ReasonTagger } from "./reason-tagger";
 import { Notice } from "./session";
@@ -270,6 +271,9 @@ export function BatchDetail({ id, uploadFailed }: { id: string; uploadFailed: bo
                       >
                         {m.status[item.status]}
                       </span>
+                      {item.status === "published" && (
+                        <CopyStudentLink id={item.id} student={item.studentLabel || t.essayN(i + 1)} className={styles.copy} />
+                      )}
                     </td>
                   </tr>
                 ))}

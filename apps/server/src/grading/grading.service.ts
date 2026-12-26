@@ -258,10 +258,18 @@ export class GradingService {
   /**
    * The result page. Anyone holding the (unguessable) id may read it: the
    * essay's own AI result, or the teacher-published one if its owner finalized it.
+   * A batch or exam essay opens only while a teacher's result is published, so a
+   * student never sees the AI draft.
    */
   async result(id: string, viewer: User | null = null) {
     const s = await this.prisma.submission.findFirst({
-      where: { id, source: SubmissionSource.public },
+      where: {
+        id,
+        OR: [
+          { source: SubmissionSource.public },
+          { source: SubmissionSource.batch, publishedResults: { some: { unpublishedAt: null } } },
+        ],
+      },
       include: {
         scoringResults: {
           where: { scorerType: ScorerType.ai, status: 'completed' },

@@ -8,6 +8,7 @@ from worker import ScoringWorker
 from extraction.worker import ExtractionWorker
 from chat import ChatWorker
 from grader_builder import GraderWorker
+from skills import SkillsWorker
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("ai-service")
@@ -30,6 +31,7 @@ async def lifespan(app: FastAPI):
         asyncio.create_task(ExtractionWorker().start()),
         asyncio.create_task(ChatWorker().start()),
         asyncio.create_task(GraderWorker().start()),
+        asyncio.create_task(SkillsWorker().start()),
     ]
     logger.info("Started scoring, extraction and chat workers in background.")
     yield

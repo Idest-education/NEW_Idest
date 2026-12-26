@@ -159,6 +159,7 @@ model User {
   graderDrafts     GraderDraft[]
   exams            Exam[]
   reports          Report[]
+  learnerProfiles  LearnerProfile[]
 
   @@map("users")
 }
@@ -238,6 +239,7 @@ model Submission {
   publishedResults PublishedResult[]
   redoRequests     RedoRequest[]
   chatTurns        ChatTurn[]
+  skillAnalyses    SkillAnalysis[]
 
   @@unique([assignmentId, studentId, attemptNumber])
   @@index([assignmentId], map: "submissions_assignment_id_index")
@@ -337,6 +339,8 @@ model AiModelVersion {
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
 
   scoringResults ScoringResult[]
+  skillAnalyses   SkillAnalysis[]
+  learnerProfiles LearnerProfile[]
 
   @@unique([modelName, modelVersion])
   @@map("ai_model_versions")
@@ -774,4 +778,38 @@ model FeatureFlag {
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("feature_flags")
+}
+
+/// Learner writing patterns found in one essay. One row per AI run, never overwritten.
+model SkillAnalysis {
+  id             String          @id @default(uuid()) @db.Uuid
+  submissionId   String          @map("submission_id") @db.Uuid
+  submission     Submission      @relation(fields: [submissionId], references: [id])
+  modelVersionId String?         @map("model_version_id") @db.Uuid
+  modelVersion   AiModelVersion? @relation(fields: [modelVersionId], references: [id])
+  status         ScoringStatus
+  /// { part: { score: 1-5, quote } }
+  ratings        Json            @db.JsonB
+  /// [{ skill, quote, hint, fix }]
+  errors         Json            @db.JsonB
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([submissionId, createdAt], map: "skill_analyses_submission_index")
+  @@map("skill_analyses")
+}
+
+/// AI description of how one learner writes. New description, new row.
+model LearnerProfile {
+  id             String         @id @default(uuid()) @db.Uuid
+  ownerId        String         @map("owner_id") @db.Uuid
+  owner          User           @relation(fields: [ownerId], references: [id])
+  modelVersionId String         @map("model_version_id") @db.Uuid
+  modelVersion   AiModelVersion @relation(fields: [modelVersionId], references: [id])
+  /// { en, vi }
+  description    Json           @db.JsonB
+  submissionIds  String[]       @map("submission_ids") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([ownerId, createdAt], map: "learner_profiles_owner_index")
+  @@map("learner_profiles")
 }

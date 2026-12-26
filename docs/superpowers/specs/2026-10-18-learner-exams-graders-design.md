@@ -29,9 +29,10 @@ The tool served teachers only. This adds:
 | D9 | Graders are append-only versions (`grader_versions`); a submission records the version it used. Each version gets its own `ai_model_versions` row (`modelVersion` gains `+grader.<versionId>`) and cache key (rule 3). The IELTS boundary re-read is skipped for custom graders. |
 | D10 | Custom-grader essays are excluded from `v_assessment_outcomes` (the IELTS benchmark and AI-vs-teacher analytics). |
 | D11 | An exam owns a grading batch. Hand-ins become `source=batch` submissions with `sourceRef = { studentLabel, examAttemptId, flags, flagTypes, submitReason }`, so batch detail, review and Excel export work unchanged (plus a flags column). |
-| D12 | Exam takers give only a name; no account. They never see scores. |
+| D12 | Exam takers give only a name; no account. They never see scores on the exam page; see D15. |
 | D13 | The server owns the clock: deadline set at start, autosave every 15 s, answers accepted until 60 s after the deadline, then the last autosave is handed in (a sweep runs every minute). |
 | D14 | Flagged: leaving the page (blur/visibilitychange, debounced as one), leaving full screen, paste/copy/drop attempts, reload. Paste, copy, drop and the context menu are also blocked. At the teacher's limit (default 3, can be off) the attempt is handed in. A web page cannot stop a second device or another app; it can only detect and record leaving the page. |
+| D15 | (2026-12-25) Teachers return marked batch and exam work by link: `/r/{submissionId}` opens a `batch` submission only while a teacher result is published. AI drafts stay hidden, and reopening the essay closes the link. The Excel export lists the links. |
 
 ## 3. Data
 

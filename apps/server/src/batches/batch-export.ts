@@ -17,6 +17,8 @@ export interface ExportItem {
   scores: Record<string, number> | null;
   summary: string | null;
   final: boolean;
+  /** The student's result page; only finalized essays have one. */
+  link?: string | null;
 }
 
 const IELTS_CRITERIA = [
@@ -30,8 +32,8 @@ type Column = [string, (i: ExportItem) => string | number | null];
 
 const flagsOf = (i: ExportItem) => (i.sourceRef as { flags?: number } | null)?.flags;
 
-/** Score columns, named after the batch's custom grader when it has one; exam batches add the taker's flags. */
-export function scoreColumns(grader: GraderLabel | null, exam = false): Column[] {
+/** Score columns, named after the batch's custom grader when it has one; exam batches add the taker's flags, finalized essays a link for the student. */
+export function scoreColumns(grader: GraderLabel | null, exam = false, links = false): Column[] {
   const outOf = grader ? ` (/${grader.scaleMax})` : '';
   return [
     [`Overall${outOf}`, (i) => i.scores?.overall ?? null],
@@ -39,6 +41,7 @@ export function scoreColumns(grader: GraderLabel | null, exam = false): Column[]
     ['Feedback', (i) => i.summary],
     ['Grading status', (i) => (i.scores ? (i.final ? 'Teacher final' : 'AI draft') : `Not graded (${i.status})`)],
     ...(exam ? [['Exam flags', (i: ExportItem) => flagsOf(i) ?? null] as Column] : []),
+    ...(links ? [['Student link', (i: ExportItem) => i.link ?? null] as Column] : []),
   ];
 }
 
@@ -47,7 +50,7 @@ export function scoreColumns(grader: GraderLabel | null, exam = false): Column[]
  * rows, when the whole batch came from one .xlsx; otherwise a plain results sheet.
  */
 export async function buildBatchWorkbook(grader: GraderLabel | null, files: ExportFile[], items: ExportItem[]): Promise<Buffer> {
-  const columns = scoreColumns(grader, items.some((i) => flagsOf(i) !== undefined));
+  const columns = scoreColumns(grader, items.some((i) => flagsOf(i) !== undefined), items.some((i) => i.link));
   const scoreCells = (item: ExportItem) => columns.map(([, read]) => read(item));
   const workbook = new ExcelJS.Workbook();
   const only = files.length === 1 ? files[0] : null;

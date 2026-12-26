@@ -14,9 +14,10 @@ import {
   type SentenceFeedback,
   type Submission,
 } from "../lib/api";
-import { band, bandTone, dateTime, isWorking, overallFrom, taskLabel, withOverall } from "../lib/format";
+import { band, bandTone, dateTime, isWorking, nextToReview, overallFrom, taskLabel, withOverall } from "../lib/format";
 import { useT } from "../lib/i18n";
 import { useApi, useLoad } from "../lib/use-api";
+import { CopyStudentLink } from "./copy-link";
 import { EssayText } from "./essay-text";
 import { Icon } from "./icon";
 import { Notice } from "./session";
@@ -29,6 +30,9 @@ export function Review({ id }: { id: string }) {
   const history = useLoad(`hist:${id}:${submission.data?.status}:${submission.data?.scoreRevisions.length}`, () =>
     api.history(id),
   );
+  const batchId = submission.data?.batchId;
+  // Refetched when this essay's status changes, so "next" skips what was just finalized elsewhere.
+  const batch = useLoad(batchId ? `batch-of:${batchId}:${submission.data?.status}` : null, () => api.batch(batchId!));
   const toast = useToast();
   const m = useT();
   const t = m.review;
@@ -65,6 +69,8 @@ export function Review({ id }: { id: string }) {
   const latest = s.scoreRevisions[0];
   const active = s.publishedResults[0];
   const finalized = s.status === "published" && Boolean(active);
+
+  const next = batch.data && nextToReview(batch.data.items, id);
 
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setAction(label);
@@ -200,6 +206,8 @@ export function Review({ id }: { id: string }) {
       footer={footer}
       alerts={alerts}
       publishedAt={finalized ? active?.publishedAt : undefined}
+      nextId={next?.id}
+      allDone={Boolean(batch.data) && !next && finalized}
       onReopen={() => run("reopen", () => api.unpublish(id))}
       onSave={(input, publish) =>
         run(publish ? "publish" : "save", async () => {
@@ -241,6 +249,8 @@ function Workspace({
   footer,
   alerts,
   publishedAt,
+  nextId,
+  allDone,
   onSave,
   onReopen,
 }: {
@@ -253,6 +263,10 @@ function Workspace({
   footer: ReactNode;
   alerts: ReactNode;
   publishedAt?: string;
+  /** The batch's next essay still to finalize. */
+  nextId?: string;
+  /** This essay was the batch's last one to finalize. */
+  allDone: boolean;
   onSave: (input: RevisionInput | null, publish: boolean) => void;
   onReopen: () => void;
 }) {
@@ -301,9 +315,9 @@ function Workspace({
   // "Your band" only means something once the teacher has moved away from the AI's bands.
   const changed = !ai || CRITERIA.some((c) => scores[c.key] !== ai.scores[c.key]);
   const feedback = () => buildFeedback(comment, notes, sentences, scores);
-  const dirty =
-    !latest || CRITERIA.some((c) => scores[c.key] !== initial[c.key]) || JSON.stringify(feedback()) !== baseline;
-  const unsaved = !finalized && Boolean(latest) && dirty;
+  const edited = CRITERIA.some((c) => scores[c.key] !== initial[c.key]) || JSON.stringify(feedback()) !== baseline;
+  const dirty = !latest || edited;
+  const unsaved = !finalized && edited;
 
   useEffect(() => {
     if (!unsaved) return;
@@ -387,10 +401,18 @@ function Workspace({
           {finalized && (
             <div ref={banner} className="alert alert-ok" style={{ alignItems: "center", flexWrap: "wrap" }}>
               <Icon name="check_circle" />
-              <span style={{ flex: 1 }}>{t.finalizedAt(publishedAt ? dateTime(publishedAt) : "")}</span>
+              <span style={{ flex: "1 1 220px" }}>
+                {t.finalizedAt(publishedAt ? dateTime(publishedAt) : "")} {allDone && t.allDone}
+              </span>
+              {submission.source !== "assignment" && <CopyStudentLink id={submission.id} />}
               <button type="button" className="btn btn-secondary btn-sm" onClick={onReopen} disabled={busy !== null}>
                 {busy === "reopen" ? t.reopening : t.reopen}
               </button>
+              {nextId && (
+                <Link href={`/review/${nextId}`} className="btn btn-primary btn-sm">
+                  {t.nextEssay} <Icon name="arrow_forward" />
+                </Link>
+              )}
             </div>
           )}
 
@@ -506,6 +528,12 @@ function Workspace({
                       ? t.draftSaved(latest.revisionNumber, dateTime(latest.createdAt))
                       : t.notSaved}
                 </span>
+              )}
+              {/* Hidden while there are edits: moving on would drop them. */}
+              {nextId && !edited && (
+                <Link href={`/review/${nextId}`} className="btn btn-ghost">
+                  {t.nextEssay} <Icon name="arrow_forward" />
+                </Link>
               )}
               <button
                 type="button"

@@ -55,6 +55,7 @@ describe('AssessmentPersistenceService.persistScoringResult', () => {
       makeAudit(),
       makeRabbitmq(),
       { promptState: vi.fn() } as never,
+      { enqueue: vi.fn().mockResolvedValue(false) } as never,
     );
 
     prisma.submission.findUnique.mockResolvedValue({ id: SUBMISSION_ID });
@@ -166,6 +167,7 @@ describe('AssessmentPersistenceService.createTeacherRevision', () => {
       makeAudit(),
       makeRabbitmq(),
       reasons as never,
+      { enqueue: vi.fn().mockResolvedValue(false) } as never,
     );
 
     const result = await service.createTeacherRevision('teacher-1', SUBMISSION_ID, {
@@ -200,7 +202,7 @@ describe('AssessmentPersistenceService.createTeacherRevision score range', () =>
       }),
     );
     const reasons = { promptState: vi.fn().mockResolvedValue({}) };
-    return new AssessmentPersistenceService(prisma, makeAudit(), makeRabbitmq(), reasons as never);
+    return new AssessmentPersistenceService(prisma, makeAudit(), makeRabbitmq(), reasons as never, { enqueue: vi.fn().mockResolvedValue(false) } as never);
   }
   const ten = { finalScores: { overall: 10, task_response: 10 }, finalFeedback: {} };
 
@@ -230,6 +232,7 @@ describe('AssessmentPersistenceService late AI results', () => {
       makeAudit(),
       makeRabbitmq(),
       { promptState: vi.fn() } as never,
+      { enqueue: vi.fn().mockResolvedValue(false) } as never,
     );
     prisma.scoringResult.findFirst.mockResolvedValue(null);
     tx = {

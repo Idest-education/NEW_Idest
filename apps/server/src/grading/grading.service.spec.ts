@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BadRequestException, HttpException } from '@nestjs/common';
+import { BadRequestException, HttpException, NotFoundException } from '@nestjs/common';
 import { Role, SubmissionStatus, TaskType } from '@prisma/client';
 import { GradingService, type Caller } from './grading.service.js';
 
@@ -224,7 +224,17 @@ describe('GradingService.result', () => {
     const res = await t.service.result('sub-1');
 
     expect(res.result).toEqual({ by: 'teacher', scores: { overall: 6.5 }, feedback: {} });
-    expect(t.prisma.submission.findFirst.mock.calls[0][0].where).toEqual({ id: 'sub-1', source: 'public' });
+  });
+
+  it('opens a batch essay only while a teacher result is published', async () => {
+    const t = setup();
+    t.prisma.submission.findFirst.mockResolvedValue(null);
+
+    await expect(t.service.result('sub-1')).rejects.toBeInstanceOf(NotFoundException);
+    expect(t.prisma.submission.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'sub-1',
+      OR: [{ source: 'public' }, { source: 'batch', publishedResults: { some: { unpublishedAt: null } } }],
+    });
   });
 
   it('hides per-criterion evidence and reasoning from anonymous viewers only', async () => {

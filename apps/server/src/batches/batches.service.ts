@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   IntakeStatus,
   Role,
@@ -34,6 +35,7 @@ export class BatchesService {
     private readonly intake: IntakeService,
     private readonly graders: GradersService,
     private readonly platform: PlatformService,
+    private readonly config: ConfigService,
   ) {}
 
   /** Admins may open any batch; a teacher only their own. */
@@ -174,6 +176,7 @@ export class BatchesService {
         where: { batchId: id },
         orderBy: [{ submittedAt: 'asc' }, { id: 'asc' }],
         select: {
+          id: true,
           sourceFileId: true,
           sourceRef: true,
           essayText: true,
@@ -191,10 +194,11 @@ export class BatchesService {
     const grader = batch.graderVersionId
       ? graderLabel(await this.prisma.graderVersion.findUnique({ where: { id: batch.graderVersionId }, ...GRADER_LABEL }))
       : null;
+    const appUrl = this.config.get<string>('APP_URL');
     const buffer = await buildBatchWorkbook(
       grader,
       files,
-      items.map(({ scoringResults, publishedResults, ...item }) => {
+      items.map(({ id: essayId, scoringResults, publishedResults, ...item }) => {
         const pick = publishedResults[0]
           ? { scores: publishedResults[0].finalScores, feedback: publishedResults[0].finalFeedback }
           : scoringResults[0] ?? null;
@@ -203,6 +207,7 @@ export class BatchesService {
           scores: (pick?.scores as Record<string, number> | undefined) ?? null,
           summary: ((f) => f?.comment ?? f?.summary ?? null)(pick?.feedback as { comment?: string; summary?: string } | undefined),
           final: !!publishedResults[0],
+          link: appUrl && publishedResults[0] ? `${appUrl}/r/${essayId}` : null,
         };
       }),
     );

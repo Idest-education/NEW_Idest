@@ -27,6 +27,8 @@ export interface AnalyticsOverview {
   totals: {
     submissionsWithRevision: number;
     publishedCount: number;
+    usersCount: number;
+    questionsCount: number;
   };
   agreement: {
     rowsWithAiBaseline: number;
@@ -92,6 +94,9 @@ interface HealthAggregate {
   failures: number;
   retries: number;
   failure_rate: number | null;
+  mean_queue_latency_seconds: number | null;
+  users_count?: number;
+  questions_count?: number;
 }
 
 interface HealthSeriesRow {
@@ -156,7 +161,10 @@ export class AnalyticsService {
         COALESCE(sum(failures), 0)::int    AS failures,
         COALESCE(sum(retries), 0)::int     AS retries,
         COALESCE(sum(failures), 0)::float8
-          / NULLIF(sum(attempts), 0)::float8 AS failure_rate
+          / NULLIF(sum(attempts), 0)::float8 AS failure_rate,
+        (sum(attempts * mean_queue_latency_seconds) / NULLIF(sum(attempts), 0))::float8 AS mean_queue_latency_seconds,
+        (SELECT count(*)::int FROM users)     AS users_count,
+        (SELECT count(*)::int FROM questions) AS questions_count
       FROM v_scoring_health
     `);
 
@@ -167,6 +175,8 @@ export class AnalyticsService {
       totals: {
         submissionsWithRevision: o?.submissions_with_revision ?? 0,
         publishedCount: o?.published_count ?? 0,
+        usersCount: h?.users_count ?? 0,
+        questionsCount: h?.questions_count ?? 0,
       },
       agreement: {
         rowsWithAiBaseline: o?.rows_with_ai_baseline ?? 0,
@@ -186,7 +196,7 @@ export class AnalyticsService {
         failures: h?.failures ?? 0,
         retries: h?.retries ?? 0,
         failureRate: h?.failure_rate ?? null,
-        meanQueueLatencySeconds: o?.mean_queue_latency_seconds ?? null,
+        meanQueueLatencySeconds: h?.mean_queue_latency_seconds ?? o?.mean_queue_latency_seconds ?? null,
         meanScoringLatencySeconds: o?.mean_scoring_latency_seconds ?? null,
       },
       process: {

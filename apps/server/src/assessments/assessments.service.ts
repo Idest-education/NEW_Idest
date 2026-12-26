@@ -57,6 +57,7 @@ function calculateScoreChanges(
   return { score_changes: scoreChanges };
 }
 
+import { SkillsService } from '../skills/skills.service.js';
 /**
  * Once a teacher has taken a submission over, a later AI result may not move it.
  * `abuse` is included because clearing or confirming an abuse flag is also a
@@ -77,6 +78,7 @@ export class AssessmentPersistenceService implements OnModuleInit {
     private readonly auditService: AuditService,
     private readonly rabbitmqService: RabbitMQService,
     private readonly revisionReasons: RevisionReasonsService,
+    private readonly skills: SkillsService,
   ) {}
 
   async onModuleInit() {
@@ -214,6 +216,13 @@ export class AssessmentPersistenceService implements OnModuleInit {
 
       return res;
     });
+
+    // After the score is safe: a failure here must never cost the learner their bands.
+    if (dto.scorerType === ScorerType.ai && dto.status === 'completed') {
+      void this.skills
+        .enqueue(dto.submissionId)
+        .catch((err: Error) => this.logger.warn(`Skills analysis not queued for ${dto.submissionId}: ${err.message}`));
+    }
 
     return scoringResult;
   }

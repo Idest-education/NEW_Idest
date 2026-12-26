@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError, describeError } from "../lib/api";
+import { ApiError, describeError, type Question } from "../lib/api";
 import { countWords, taskLabel } from "../lib/format";
 import { useT } from "../lib/i18n";
+import { readDraft, saveDraft } from "../lib/practice-draft";
 import { useApi, useLoad } from "../lib/use-api";
 import { ReportButton } from "./report-button";
 import { Icon } from "./icon";
 import { noPaste } from "./no-paste";
 import { useAccount, Notice } from "./session";
+import { PracticeFocus } from "./skill-profile";
 import { useToast } from "./toast";
 import { captchaMessage, useTurnstile } from "./turnstile";
 import styles from "./practice-writer.module.css";
@@ -26,8 +28,31 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-/** Writes an answer to one bank question: no pasting, optional exam timer that starts with the first keystroke. */
+/** Loads one bank question, then opens the writer with any draft this browser kept for it. */
 export function PracticeWriter({ id }: { id: string }) {
+  const api = useApi();
+  const t = useT().practice;
+  const { loaded, signedIn, profile, profileError } = useAccount();
+  const question = useLoad(`question:${id}`, () => api.question(id));
+
+  if (question.error && !question.data) {
+    return (
+      <Notice mood="lost" title={t.notFound} body={question.error}>
+        <Link className="btn btn-primary" href="/practice">
+          {t.back}
+        </Link>
+      </Notice>
+    );
+  }
+  // Drafts are kept per account, so wait to know whose this is.
+  if (!question.data || !loaded || (signedIn && !profile && !profileError)) {
+    return <div className="page skeleton" style={{ height: 320 }} />;
+  }
+  return <Writer key={profile?.id} q={question.data} owner={profile?.id} />;
+}
+
+/** Writes an answer: no pasting, a draft saved on every keystroke, optional exam timer that starts with the first one. */
+function Writer({ q, owner }: { q: Question; owner?: string }) {
   const api = useApi();
   const router = useRouter();
   const m = useT();
@@ -36,9 +61,9 @@ export function PracticeWriter({ id }: { id: string }) {
   const toast = useToast();
   const { loaded, signedIn, bumpRecents } = useAccount();
   const check = useTurnstile(loaded && !signedIn, "grade");
-  const question = useLoad(`question:${id}`, () => api.question(id));
 
-  const [essay, setEssay] = useState("");
+  const [draft] = useState(() => readDraft(q.id, owner));
+  const [essay, setEssay] = useState(draft?.essay ?? "");
   const [timerOn, setTimerOn] = useState(true);
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
@@ -52,28 +77,20 @@ export function PracticeWriter({ id }: { id: string }) {
     return () => clearInterval(tick);
   }, [endsAt, timerOn]);
 
-  if (question.error && !question.data) {
-    return (
-      <Notice mood="lost" title={t.notFound} body={question.error}>
-        <Link className="btn btn-primary" href="/practice">
-          {t.back}
-        </Link>
-      </Notice>
-    );
-  }
-  if (!question.data) return <div className="page skeleton" style={{ height: 320 }} />;
-  const q = question.data;
-  const total = MINUTES[q.taskType] * 60_000;
+  // A restored draft picks the clock up where it stopped.
+  const total = draft?.left ?? MINUTES[q.taskType] * 60_000;
   const left = endsAt ? endsAt - now : total;
   const words = countWords(essay);
 
   const write = (text: string) => {
+    const at = Date.now();
+    const end = endsAt ?? at + total;
     if (!endsAt) {
-      const start = Date.now();
-      setEndsAt(start + total);
-      setNow(start);
+      setEndsAt(end);
+      setNow(at);
     }
     setEssay(text);
+    saveDraft(q.id, owner, { essay: text, left: end - at });
   };
 
   async function submit(e: FormEvent) {
@@ -88,6 +105,7 @@ export function PracticeWriter({ id }: { id: string }) {
         { taskType: q.taskType, taskPrompt: q.promptText, essayText: essay, questionId: q.id, idempotencyKey: key.current },
         await check.token(),
       );
+      saveDraft(q.id, owner, null);
       bumpRecents();
       router.push(`/r/${gradingId}`);
     } catch (err) {
@@ -117,6 +135,8 @@ export function PracticeWriter({ id }: { id: string }) {
           </button>
         </div>
 
+        <PracticeFocus />
+
         <div className={styles.split}>
           <section className={`card ${styles.question}`}>
             <p className={styles.prompt}>{q.promptText}</p>
@@ -142,6 +162,11 @@ export function PracticeWriter({ id }: { id: string }) {
               autoCorrect="off"
               autoComplete="off"
             />
+            {draft && !endsAt && (
+              <p className="hint" role="status">
+                {t.draftRestored}
+              </p>
+            )}
             {timerOn && endsAt && left <= 0 && (
               <p className="alert alert-mark" role="status">
                 <Icon name="hourglass_top" /> <span>{t.timeUp}</span>

@@ -16,6 +16,7 @@ import { useToast } from "./toast";
 import Image from "next/image";
 import gradingFailed from "../public/illustrations/grading-failed.webp";
 import { isTeacher, Notice, useAccount } from "./session";
+import { EssayNote } from "./skill-profile";
 import styles from "./result-view.module.css";
 
 export function ResultView({ id }: { id: string }) {
@@ -145,6 +146,8 @@ export function ResultView({ id }: { id: string }) {
               <Icon name="error" /> {retryError}
             </p>
           )}
+
+          {data.result && !data.grader && profile?.role === "learner" && <EssayNote id={id} />}
 
           {data.result && <Assessment scores={data.result.scores} feedback={data.result.feedback} by={data.result.by} taskType={data.taskType} grader={data.grader} />}
 

@@ -55,35 +55,6 @@
   fill: var(--accent);
 }
 
-.criteria {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-
-.criteria li {
-  display: grid;
-  grid-template-columns: minmax(0, 14rem) 3rem minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-}
-
-@media (max-width: 560px) {
-  .criteria li {
-    grid-template-columns: minmax(0, 1fr) 3rem;
-  }
-
-  .criteria li svg {
-    grid-column: 1 / -1;
-  }
-}
-
-.critName {
-  font-weight: 600;
-}
-
 .empty {
   display: grid;
   justify-items: center;
