@@ -59,3 +59,11 @@ backups/
 .claude/
 *.log
 
+
+# Training data, model checkpoints and local simulation scripts stay on this machine
+apps/ml-service/data_store/
+apps/ml-service/models_store/
+/scripts/
+
+# Word lock files
+~$*
